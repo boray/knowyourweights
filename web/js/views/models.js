@@ -1,10 +1,10 @@
-// Models: browse model families, filter, search, and open a family's tree.
+// Models: browse base families and search the full registry.
 
-import { getFeatured, getTrending, listModels, getTree, topDownloads, modelHref, modelName, modelOwner, isAbort } from '../api.js';
+import { getFeatured, getTrending, listModels, modelHref, modelName, modelOwner, isAbort } from '../api.js';
 import {
   $, $$, html, icon, evidenceBadge, kindBadge,
   formatDate, formatCount, plural, normalizeDigest, isDigest, download,
-  RELATION, CATEGORY, CATEGORIES, FORMATS, FORMAT_LABEL, loadingLine, inlineError,
+  RELATION, FORMATS, FORMAT_LABEL, loadingLine, inlineError,
 } from '../ui.js';
 import { modelLogo } from '../logos.js';
 import { omsProof } from '../oms.js';
@@ -18,7 +18,7 @@ const KINDS = ['base', 'adapter', 'finetune', 'merge', 'quantized', 'unknown'];
 const state = {
   q: '', kind: '', format: '', evidence: '', sort: 'trending',
   key: null, items: [], cursor: null, done: false,
-  open: new Set(), trees: new Map(), scrollY: 0,
+  scrollY: 0,
 };
 
 /** Start the list with a search already typed in (from the home page). */
@@ -35,7 +35,7 @@ export async function render({ from }) {
     <header class="page-head">
       <p class="eyebrow">The registry</p>
       <h1 tabindex="-1">Models</h1>
-      <p class="lede">Search the full registry or open a row to explore its adapters, fine-tunes, merges and quantizations.</p>
+      <p class="lede">Browse base models or search for any release, including adapters, fine-tunes, merges and quantizations.</p>
     </header>
 
     <section class="section models-list" aria-label="All models">
@@ -60,11 +60,9 @@ export async function render({ from }) {
           <table class="families">
             <thead>
               <tr>
-                <th scope="col" class="col-toggle"><span class="visually-hidden">Open</span></th>
                 ${sortHeader('name', 'Model')}
                 <th scope="col">Evidence</th>
                 <th scope="col">Format</th>
-                <th scope="col">Model tree</th>
                 ${sortHeader('updated', 'Updated')}
               </tr>
             </thead>
@@ -83,7 +81,6 @@ export async function render({ from }) {
             <button class="btn btn-ghost" type="button" id="export">${icon('download', 16)}Export loaded rows as JSON</button>
           </span>
         </div>
-        <p class="small muted">Parent links are as uploaders declare them on Hugging Face (model card or Hub tags).</p>
       </div>
 
       <div id="search-view" hidden aria-live="polite"></div>
@@ -117,63 +114,25 @@ function sortHeader(key, label) {
   </th>`;
 }
 
-/** "3 fine-tunes · 24 quants" from child_counts. */
-function treeSummary(counts) {
-  if (!counts) return 'Open tree';
-  const parts = CATEGORIES.filter((c) => counts?.[c]).map((c) => `${formatCount(counts[c])} ${counts[c] === 1 ? CATEGORY[c].one : CATEGORY[c].many}`);
-  return parts.length ? parts.join(' · ') : 'No derivatives recorded';
-}
+// Trending and signed selections can also contain fine-tunes or quantizations.
+const isFamily = m => m.model_group === 'family' && m.kind === 'base' && !m.variant_of;
 
-const rowKey = (m, parentId = '') => `${parentId}|${m.repo_id}`;
-
-function familyRow(m, { variant = false, parentId = '' } = {}) {
-  const key = rowKey(m, parentId);
-  const open = state.open.has(key);
-  const name = modelName(m);
+function familyRow(m) {
   return html`
-    <tr class="fam-row ${variant ? 'is-variant' : ''} ${open ? 'is-open' : ''}" data-key="${key}">
-      <td class="col-toggle">
-        <button type="button" class="toggle" data-toggle="${key}" aria-expanded="${String(open)}" aria-label="${open ? 'Close' : 'Open'} the model tree of ${name}">${icon('chevron', 16)}</button>
-      </td>
+    <tr class="fam-row">
       <td data-label="Model">
         <div class="model-cell">
-          ${variant ? html`<span class="variant-mark" aria-hidden="true"></span>` : ''}
           ${modelLogo(m.path)}
           <div>
-            <a href="${modelHref(m)}" class="model-name">${name}</a>
+            <a href="${modelHref(m)}" class="model-name">${modelName(m)}</a>
             <span class="model-id">${m.path}</span>
-            ${variant ? html`<span class="model-parent">Official variant</span>` : ''}
           </div>
         </div>
       </td>
       <td data-label="Evidence"><span class="badge-row">${evidenceBadge(m, { compact: true })}</span></td>
       <td data-label="Format">${FORMAT_LABEL[m.format] || '—'}</td>
-      <td data-label="Model tree" class="tree-sum">${treeSummary(state.trees.get(m.repo_id)?.counts || m.child_counts)}</td>
       <td data-label="Updated">${m.modified_at ? html`<time datetime="${m.modified_at}">${formatDate(m.modified_at)}</time>` : '—'}</td>
-    </tr>
-    ${open ? html`<tr class="tree-row"><td colspan="6"><div class="tree-panel" data-panel="${key}">${loadingLine('Loading top downloads…')}</div></td></tr>` : ''}`;
-}
-
-/** A single ranked list, independent of the paginated categories on the record. */
-export function treePanel(m, items, error = null) {
-  return html`
-    <div class="hf-cat-head">
-      <strong>Most downloaded derivatives</strong>
-      <span class="hf-counts">Hugging Face downloads · Last 30 days</span>
-    </div>
-    ${error || (items.length ? html`<ol class="hf-items">${items.map(treeItem)}</ol>`
-      : html`<p class="small muted">No derivative downloads reported.</p>`)}
-    <a class="link-arrow tree-open" href="${modelHref(m)}">View full model tree ${icon('arrow', 14)}</a>`;
-}
-
-export function treeItem(m) {
-  return html`<li><a class="hf-item" href="${modelHref(m)}">
-    ${modelLogo(m.path, 24)}
-    ${m.format && m.format !== 'unknown' ? html`<span class="kind kind-quant">${FORMAT_LABEL[m.format] || m.format}</span>` : ''}
-    <span class="hf-id">${m.path}</span>
-    ${m.evidence === null ? html`<span class="hf-kids" title="No release evidence recorded yet">no evidence</span>` : ''}
-    ${m.downloads_30d != null ? html`<span class="hf-dl" title="${plural(m.downloads_30d, 'download')}">${formatCount(m.downloads_30d)}</span>` : ''}
-  </a></li>`;
+    </tr>`;
 }
 
 function mount(root) {
@@ -187,11 +146,12 @@ function mount(root) {
   let ctrl = null;          // the list request in flight
   let loading = false;
   let lastError = null;
-  const treeCtrl = new AbortController();
+  const kindFilter = $('#kind-filter', root);
 
   const filters = () => ({
     q: state.q.trim() || null,
-    compact: state.q.trim() ? true : null,
+    catalog: state.q.trim() ? null : true,
+    compact: true,
     kind: state.kind, format: state.format, evidence: state.evidence,
     sort: !state.q.trim() && state.sort === 'updated' ? 'updated' : null,
   });
@@ -203,7 +163,8 @@ function mount(root) {
     if (state.evidence === 'signed') {
       const q = state.q.trim().toLowerCase();
       const items = (await getFeatured(opts)).filter(m => omsProof(m) &&
-        m.path.toLowerCase().includes(q) && (!state.kind || m.kind === state.kind) &&
+        (q ? m.path.toLowerCase().includes(q) : isFamily(m)) &&
+        (!state.kind || m.kind === state.kind) &&
         (!state.format || m.format === state.format));
       items.sort(browseOrder() === 'updated'
         ? (a, b) => Date.parse(b.modified_at) - Date.parse(a.modified_at)
@@ -211,7 +172,7 @@ function mount(root) {
       return { items, next_cursor: null };
     }
     if (!state.q.trim() && browseOrder() === 'trending') {
-      return { items: await getTrending(opts), next_cursor: null };
+      return { items: (await getTrending(opts)).filter(isFamily), next_cursor: null };
     }
     return listModels({ ...filters(), cursor: state.cursor }, opts);
   }
@@ -219,6 +180,7 @@ function mount(root) {
   async function loadPage({ reset = false } = {}) {
     if (reset) {
       clearTimeout(debounce);
+      if (!state.q.trim()) state.kind = kindFilter.value = '';
       state.key = queryKey();
       state.items = [];
       state.cursor = null;
@@ -250,6 +212,7 @@ function mount(root) {
 
   function draw() {
     const searching = !!state.q.trim();
+    kindFilter.closest('label').hidden = !searching;
     familiesView.hidden = searching;
     searchView.hidden = !searching;
     if (searching) drawSearch();
@@ -261,10 +224,7 @@ function mount(root) {
     $('#browse-label', root).textContent = trending ? 'Trending · Added to the Hub in the last 60 days' : hasFilters() ? 'Filtered models' : 'All families';
     browseSwitch.textContent = trending ? 'Browse all families' : hasFilters() ? 'Clear filters' : 'Show trending models';
     $('#empty h3', root).textContent = trending ? 'No trending models available' : 'No models match these filters';
-    rows.innerHTML = String(html`${state.items.map((m) => html`
-      ${familyRow(m)}
-      ${(m.variants || []).map((v) => familyRow(v, { variant: true, parentId: m.repo_id }))}`)}`);
-    for (const key of state.open) fillPanel(key);
+    rows.innerHTML = String(html`${state.items.map(familyRow)}`);
 
     listState.innerHTML = String(lastError
       ? inlineError(lastError, 'list', 'Couldn’t load models')
@@ -283,47 +243,6 @@ function mount(root) {
       else th.removeAttribute('aria-sort');
       $('svg', btn).outerHTML = String(icon(active ? (key === 'name' ? 'up' : 'down') : 'sort', 14));
     });
-  }
-
-  function findRow(key) {
-    const [parentId, id] = key.split('|');
-    for (const m of state.items) {
-      if (!parentId && m.repo_id === id) return m;
-      if (parentId && m.repo_id === parentId) return (m.variants || []).find((v) => v.repo_id === id) || null;
-    }
-    return null;
-  }
-
-  const panelFor = (key) => $(`[data-panel="${CSS.escape(key)}"]`, root);
-
-  const pending = new Set();
-
-  async function fillPanel(key) {
-    const m = findRow(key);
-    if (!panelFor(key) || !m || pending.has(key)) return;
-    const known = state.trees.get(m.repo_id);
-    if (known) { panelFor(key).innerHTML = String(treePanel(m, known.items)); return; }
-    pending.add(key);
-    const opts = { signal: treeCtrl.signal };
-    try {
-      const [items, counts] = await Promise.all([
-        topDownloads(m.path, opts),
-        m.child_counts || getTree(m.repo_id, { limit: 1 }, opts).then(t => t.counts).catch(() => null),
-      ]);
-      state.trees.set(m.repo_id, { items, counts });
-      const panel = panelFor(key);
-      if (panel) {
-        panel.innerHTML = String(treePanel(m, items));
-        if (counts) $(`[data-key="${CSS.escape(key)}"] .tree-sum`, root).textContent = treeSummary(counts);
-      }
-    } catch (err) {
-      if (isAbort(err)) return;
-      const panel = panelFor(key);
-      const error = inlineError(err, `tree:${key}`, 'Couldn’t load Hugging Face downloads');
-      if (panel) panel.innerHTML = String(treePanel(m, [], error));
-    } finally {
-      pending.delete(key);
-    }
   }
 
   /* ---------- Grouped search ---------- */
@@ -365,8 +284,6 @@ function mount(root) {
         </section>`);
       return;
     }
-    // Only top-level hits have passed the search filters. Attached variants
-    // belong to the browse view and may also have a hit of their own.
     const flat = state.items;
     // Keep the first publisher's results together before the broader matches.
     const top = [];
@@ -401,7 +318,6 @@ function mount(root) {
   function reset() {
     setQuery('');
     search.value = '';
-    $('#kind-filter', root).value = '';
     $('#format-filter', root).value = '';
     $('#evidence-filter', root).value = '';
     loadPage({ reset: true });
@@ -434,37 +350,21 @@ function mount(root) {
   });
 
   root.addEventListener('click', (e) => {
-    const toggle = e.target.closest('[data-toggle]');
-    if (toggle) { flip(toggle.dataset.toggle); return; }
     const sortBtn = e.target.closest('[data-sort]');
     if (sortBtn) {
       if (state.sort !== sortBtn.dataset.sort) { state.sort = sortBtn.dataset.sort; loadPage({ reset: true }); }
       return;
     }
-    const retry = e.target.closest('[data-retry]');
-    if (retry) {
-      const key = retry.dataset.retry;
-      if (key === 'list') loadPage();
-      else if (key.startsWith('tree:')) {
-        const k = key.slice(5);
-        const panel = panelFor(k);
-        if (panel) panel.innerHTML = String(loadingLine('Loading top downloads…'));
-        fillPanel(k);
-      }
-      return;
-    }
+    if (e.target.closest('[data-retry="list"]')) { loadPage(); return; }
     if (e.target.closest('[data-more-search]')) { loadPage(); return; }
     if (e.target.closest('[data-reset]')) { reset(); search.focus(); return; }
     const verifyLink = e.target.closest('[data-verify-digest]');
     if (verifyLink) { handoff({ digest: verifyLink.dataset.verifyDigest }); return; }
     const row = e.target.closest('tr.fam-row');
-    if (row && !e.target.closest('a, button') && !getSelection()?.toString()) flip(row.dataset.key);
+    if (row && !e.target.closest('a, button') && !getSelection()?.toString()) {
+      row.querySelector('a.model-name').click();
+    }
   });
-
-  function flip(key) {
-    if (state.open.has(key)) state.open.delete(key); else state.open.add(key);
-    drawFamilies();
-  }
 
   $('#export', root).addEventListener('click', () => {
     download('knowyourweights-models.json', JSON.stringify(state.items, null, 2));
@@ -478,7 +378,6 @@ function mount(root) {
     state.scrollY = window.scrollY;
     clearTimeout(debounce);
     ctrl?.abort();
-    treeCtrl.abort();
     if (loading) state.key = null; // an interrupted load must not look finished later
   };
 }

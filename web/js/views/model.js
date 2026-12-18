@@ -7,7 +7,7 @@ import {
   modelHref, modelName, modelOwner, isAbort,
 } from '../api.js';
 import { omsProof } from '../oms.js';
-import { treeItem } from './models.js';
+import { modelLogo } from '../logos.js';
 import { handoff } from './verify.js';
 import { sha256Hex } from '../manifest.js';
 import {
@@ -30,6 +30,16 @@ const MANIFEST_STATE = {
 const SOURCE = { card: 'model card', hub_tag: 'Hub tag' };
 
 const dateTime = (iso) => (iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC' : '—');
+
+function treeItem(m) {
+  return html`<li><a class="hf-item" href="${modelHref(m)}">
+    ${modelLogo(m.path, 24)}
+    ${m.format && m.format !== 'unknown' ? html`<span class="kind kind-quant">${FORMAT_LABEL[m.format] || m.format}</span>` : ''}
+    <span class="hf-id">${m.path}</span>
+    ${m.evidence === null ? html`<span class="hf-kids" title="No release evidence recorded yet">no evidence</span>` : ''}
+    ${m.downloads_30d != null ? html`<span class="hf-dl" title="${plural(m.downloads_30d, 'download')}">${formatCount(m.downloads_30d)}</span>` : ''}
+  </a></li>`;
+}
 
 export async function render({ params: [repoId] }) {
   let model;

@@ -167,7 +167,7 @@ export const getTrending = (opts) => getJSON('/trending', {}, opts);
 
 /**
  * GET /models: one page.
- * @param {{q?, path?, kind?, format?, evidence?, sort?, compact?, cursor?, limit?}} params
+ * @param {{q?, path?, kind?, format?, evidence?, sort?, catalog?, compact?, cursor?, limit?}} params
  */
 export function listModels(params = {}, opts) {
   return getJSON('/models', { limit: PAGE_LIMIT, ...params }, opts);
@@ -186,28 +186,6 @@ export function getModel(repoId, opts) {
 /** A later page of a model's history (history is paginated on the model endpoint). */
 export async function getHistoryPage(repoId, cursor, opts) {
   return (await getJSON(`/models/${enc(repoId)}`, { cursor }, opts)).history;
-}
-
-/**
- * Rank all derivative types together on the Hub. Registry tree pages are
- * alphabetical and do not carry download counts. Only send the public path.
- */
-export async function topDownloads(path, { signal } = {}) {
-  const url = new URL('https://huggingface.co/api/models');
-  url.search = new URLSearchParams({
-    filter: `base_model:${path}`, sort: 'downloads', limit: '3', expand: 'downloads',
-  });
-  const response = await fetch(url, {
-    credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(7000)].filter(Boolean)),
-  });
-  if (!response.ok) throw new Error(`Hugging Face returned HTTP ${response.status}.`);
-  const rows = await response.json();
-  if (!Array.isArray(rows)) throw new Error('Missing Hub download counts.');
-  return rows.filter(r => typeof r?._id === 'string' && r._id && typeof r.id === 'string' &&
-      r.id && r.id !== path && Number.isSafeInteger(r.downloads) && r.downloads > 0)
-    .sort((a, b) => b.downloads - a.downloads).slice(0, 3)
-    .map(r => ({ repo_id: r._id, path: r.id, downloads_30d: r.downloads }));
 }
 
 /** GET /models/{repo_id}/tree: direct children, one page. `kind` filters the relation. */

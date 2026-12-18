@@ -17,4 +17,4 @@ services:
         value: no-referrer
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; connect-src https://api.knowyourweights.com https://huggingface.co/api/models; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
+        value: "default-src 'self'; connect-src https://api.knowyourweights.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
