@@ -29,7 +29,7 @@ export async function render() {
           <li><strong>File fingerprints</strong>, one for every file the release covers, such as each weight shard.</li>
           <li><strong>A release fingerprint</strong> that summarises all file fingerprints at once. If any file changes, it changes too.</li>
         </ul>
-        <p>Next to each fingerprint we draw its <em>digest pattern</em>: all 256 bits laid out as a 16×16 grid. Identical fingerprints always produce identical patterns, so you can compare two at a glance before reading the characters.</p>
+        <p>On each model page, the 16×16 grid shows all 256 bits of the release fingerprint. You can use it to spot differences at a glance. To verify your files, use <a href="#verify">Verify</a> or compare the full hashes.</p>
       </section>
 
       <section id="signed">
