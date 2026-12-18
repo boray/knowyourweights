@@ -123,21 +123,6 @@ export const formatCount = (n) => (n == null ? '—' : compactFmt.format(n));
 /** A count the API may not know: null shows as "unavailable". */
 export const formatKnown = (n) => (typeof n === 'number' ? n.toLocaleString('en-US') : 'unavailable');
 
-function hue(s) {
-  let h = 0;
-  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
-}
-
-/** A neutral letter tile for an uploader. */
-export function publisherMark(name, size = 'md') {
-  const n = String(name || '?');
-  const letters = n.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-    || n.slice(0, 2).toUpperCase();
-  const text = letters.length === 1 ? n.slice(0, 2) : letters;
-  return html`<span class="mono-tile mono-${size}" style="--h:${hue(n)}" aria-hidden="true">${text}</span>`;
-}
-
 /* ---------- Loading and error states ---------- */
 
 export const loadingLine = (text = 'Loading…') => html`<p class="small muted loading-line"><span class="spinner sm"></span> ${text}</p>`;

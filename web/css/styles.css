@@ -220,18 +220,6 @@ textarea.input { resize: vertical; min-height: 64px; line-height: 1.5; }
 .badge-signed { color: var(--signed); background: var(--signed-bg); border-color: var(--signed-line); }
 .badge-derived { color: var(--derived); background: var(--derived-bg); border-color: var(--derived-line); }
 
-.mono-tile {
-  --h: 200;
-  display: inline-grid; place-items: center; flex: none;
-  width: 36px; height: 36px; border-radius: 9px;
-  background: light-dark(hsl(var(--h) 38% 92%), hsl(var(--h) 25% 20%));
-  color: light-dark(hsl(var(--h) 45% 28%), hsl(var(--h) 60% 80%));
-  font: 700 0.8rem/1 var(--sans); letter-spacing: -0.02em;
-  box-shadow: inset 0 0 0 1px light-dark(hsl(var(--h) 30% 84%), hsl(var(--h) 25% 28%));
-}
-.mono-lg { width: 52px; height: 52px; border-radius: 13px; font-size: 1.05rem; }
-.av { background-repeat: no-repeat; background-color: var(--surface); overflow: hidden; }
-
 .pattern { display: block; flex: none; color: var(--pattern-ink); border-radius: 5px; }
 .pattern rect { fill: currentColor; }
 .pattern .pattern-bg { fill: var(--pattern-bg); }
@@ -318,9 +306,6 @@ progress::-moz-progress-bar { background: var(--ink); border-radius: 99px; }
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .preview-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
-.preview-meta { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.preview-meta .model-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mono-sm { width: 20px; height: 20px; border-radius: 5px; font-size: 0.58rem; }
 .preview-hash { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .preview-hash code { font-size: 0.78rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-item > .badge-row { align-self: flex-start; }
@@ -384,6 +369,7 @@ th.num .th-sort { flex-direction: row-reverse; }
 .row-arrow { color: var(--line-strong); width: 40px; transition: transform .15s, color .15s; }
 .model-cell { display: flex; align-items: center; gap: 12px; }
 .model-cell > div { display: flex; flex-direction: column; min-width: 0; }
+.model-name, .model-id, .record-title { overflow-wrap: anywhere; }
 .model-name { color: var(--ink); font-weight: 620; }
 .model-id { color: var(--muted); font-size: 0.82rem; font-family: var(--mono); }
 .model-parent { color: var(--muted); font-size: 0.78rem; margin-top: 2px; overflow-wrap: anywhere; }

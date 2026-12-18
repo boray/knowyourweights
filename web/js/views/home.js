@@ -1,8 +1,8 @@
 // Home: what this is, a search box, a live preview of real fingerprints, and two ways in.
 
-import { getStatus, getFeatured, modelHref, modelName, modelOwner, isAbort } from '../api.js';
+import { getStatus, getFeatured, modelHref, modelName, isAbort } from '../api.js';
 import {
-  $, html, icon, trustBadge, evidenceBadge, publisherMark, digestPattern, copyButton, formatKnown, formatDate,
+  $, html, icon, trustBadge, evidenceBadge, digestPattern, copyButton, formatKnown, formatDate,
   loadingLine, inlineError,
 } from '../ui.js';
 import { setQuery } from './models.js';
@@ -113,7 +113,7 @@ export async function render() {
                   ${digestPattern(m.fingerprint, { size: 52, label: `Fingerprint pattern of ${modelName(m)}` })}
                   <div class="preview-main">
                     <a class="model-name" href="${modelHref(m)}">${modelName(m)}</a>
-                    <span class="preview-meta">${publisherMark(modelOwner(m), 'sm')}<span class="model-id">${m.path}</span></span>
+                    <span class="model-id">${m.path}</span>
                     <span class="preview-hash">
                       <code title="Release fingerprint (SHA-256 of the manifest)">${m.fingerprint.slice(0, 32)}…</code>
                       ${copyButton(m.fingerprint, 'Copy fingerprint')}

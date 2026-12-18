@@ -11,7 +11,7 @@ import { treeItem } from './models.js';
 import { handoff } from './verify.js';
 import { sha256Hex } from '../manifest.js';
 import {
-  $, html, icon, evidenceBadge, kindBadge, publisherMark, digestPattern, groupedHex, copyButton, external,
+  $, html, icon, evidenceBadge, kindBadge, digestPattern, groupedHex, copyButton, external,
   formatDate, formatBytes, formatCount, plural, download, toast, shortHex, RELATION, CATEGORY, CATEGORIES,
   FORMATS, FORMAT_LABEL, hfTreeUrl, loadingLine, inlineError,
 } from '../ui.js';
@@ -64,7 +64,6 @@ export async function render({ params: [repoId] }) {
     </nav>
 
     <header class="record-head">
-      ${publisherMark(modelOwner(model), 'lg')}
       <div class="record-title">
         <h1 tabindex="-1">${name}</h1>
         <p>${external(hf, model.path)}${kindBadge(model)}${evidenceBadge(model)}</p>
