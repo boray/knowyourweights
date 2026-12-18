@@ -1,7 +1,6 @@
 // Models: browse model families, filter, search, and open a family's tree.
-// Everything comes from GET /v1/models and /v1/models/{repo_id}/tree.
 
-import { listModels, getTree, modelHref, modelName, modelOwner, isAbort } from '../api.js';
+import { getFeatured, listModels, getTree, modelHref, modelName, modelOwner, isAbort } from '../api.js';
 import {
   $, $$, html, icon, evidenceBadge, publisherMark, kindBadge,
   formatDate, formatCount, plural, normalizeDigest, isDigest, download,
@@ -16,16 +15,18 @@ const KINDS = ['base', 'adapter', 'finetune', 'merge', 'quantized', 'unknown'];
 
 // Survives navigation so the list looks the same when you come back from a record.
 const state = {
-  q: '', kind: '', format: '', evidence: '', sort: 'name',
+  q: '', kind: '', format: '', evidence: '', sort: 'featured',
   key: null, items: [], cursor: null, done: false,
   open: new Set(), trees: new Map(), scrollY: 0,
 };
 
 /** Start the list with a search already typed in (from the home page). */
 export function setQuery(q) {
-  Object.assign(state, { q, kind: '', format: '', evidence: '', sort: 'name' });
+  Object.assign(state, { q, kind: '', format: '', evidence: '', sort: 'featured' });
 }
 
+const hasFilters = () => !!(state.kind || state.format || state.evidence);
+const browseOrder = () => state.sort === 'featured' && hasFilters() ? 'name' : state.sort;
 const queryKey = () => JSON.stringify([state.q.trim(), state.kind, state.format, state.evidence, state.sort]);
 
 export async function render({ from }) {
@@ -33,7 +34,7 @@ export async function render({ from }) {
     <header class="page-head">
       <p class="eyebrow">The registry</p>
       <h1 tabindex="-1">Models</h1>
-      <p class="lede">Language and vision-language model families, with their official variants. Open a row to see its model tree: the adapters, fine-tunes, merges and quantizations that declare it as their parent.</p>
+      <p class="lede">Search the full registry or open a row to explore its adapters, fine-tunes, merges and quantizations.</p>
     </header>
 
     <section class="section models-list" aria-label="All models">
@@ -50,6 +51,10 @@ export async function render({ from }) {
       </div>
 
       <div id="families-view">
+        <div class="filter-note">
+          <strong id="browse-label"></strong>
+          <button type="button" class="btn-text" id="browse-switch"></button>
+        </div>
         <div class="table-wrap">
           <table class="families">
             <thead>
@@ -57,7 +62,7 @@ export async function render({ from }) {
                 <th scope="col" class="col-toggle"><span class="visually-hidden">Open</span></th>
                 ${sortHeader('name', 'Model')}
                 <th scope="col">Evidence</th>
-                <th scope="col" class="num"><span class="th-static" title="Download counts aren't available yet, so the list can't be ranked by them">Downloads</span></th>
+                <th scope="col">Format</th>
                 <th scope="col">Model tree</th>
                 ${sortHeader('updated', 'Updated')}
               </tr>
@@ -68,7 +73,6 @@ export async function render({ from }) {
           <div class="empty" id="empty" hidden>
             ${icon('search', 26)}
             <h3>No models match these filters</h3>
-            <button class="btn" type="button" data-reset>Clear filters</button>
           </div>
         </div>
         <div class="table-foot">
@@ -105,7 +109,7 @@ function select(id, label, value, options) {
 
 // The API sorts by name (A to Z) or by last update (newest first).
 function sortHeader(key, label) {
-  const active = state.sort === key;
+  const active = browseOrder() === key;
   const dir = key === 'name' ? 'ascending' : 'descending';
   return html`<th scope="col" ${active ? html`aria-sort="${dir}"` : ''}>
     <button type="button" class="th-sort" data-sort="${key}">${label}${icon(active ? (key === 'name' ? 'up' : 'down') : 'sort', 14)}</button>
@@ -114,6 +118,7 @@ function sortHeader(key, label) {
 
 /** "3 fine-tunes · 24 quants" from child_counts. */
 function treeSummary(counts) {
+  if (!counts) return 'Open tree';
   const parts = CATEGORIES.filter((c) => counts?.[c]).map((c) => `${formatCount(counts[c])} ${counts[c] === 1 ? CATEGORY[c].one : CATEGORY[c].many}`);
   return parts.length ? parts.join(' · ') : 'No derivatives recorded';
 }
@@ -141,8 +146,8 @@ function familyRow(m, { variant = false, parentId = '' } = {}) {
         </div>
       </td>
       <td data-label="Evidence"><span class="badge-row">${evidenceBadge(m, { compact: true })}</span></td>
-      <td data-label="Downloads" class="num">${formatCount(m.downloads_30d)}</td>
-      <td data-label="Model tree" class="tree-sum">${treeSummary(m.child_counts)}</td>
+      <td data-label="Format">${FORMAT_LABEL[m.format] || '—'}</td>
+      <td data-label="Model tree" class="tree-sum">${treeSummary(state.trees.get(m.repo_id)?.counts || m.child_counts)}</td>
       <td data-label="Updated">${m.modified_at ? html`<time datetime="${m.modified_at}">${formatDate(m.modified_at)}</time>` : '—'}</td>
     </tr>
     ${open ? html`<tr class="tree-row"><td colspan="6"><div class="tree-panel" data-panel="${key}">${loadingLine('Loading the model tree…')}</div></td></tr>` : ''}`;
@@ -192,6 +197,7 @@ function mount(root) {
   const familiesView = $('#families-view', root);
   const searchView = $('#search-view', root);
   const more = $('#more', root);
+  const browseSwitch = $('#browse-switch', root);
   let ctrl = null;          // the list request in flight
   let loading = false;
   let lastError = null;
@@ -201,13 +207,14 @@ function mount(root) {
     q: state.q.trim() || null,
     compact: state.q.trim() ? true : null,
     kind: state.kind, format: state.format, evidence: state.evidence,
-    sort: state.q.trim() || state.sort === 'name' ? null : state.sort,
+    sort: !state.q.trim() && state.sort === 'updated' ? 'updated' : null,
   });
 
   /* ---------- Loading pages ---------- */
 
   async function loadPage({ reset = false } = {}) {
     if (reset) {
+      clearTimeout(debounce);
       state.key = queryKey();
       state.items = [];
       state.cursor = null;
@@ -215,13 +222,19 @@ function mount(root) {
     }
     ctrl?.abort();
     lastError = null;
+    ctrl = null;
     if (isDigest(normalizeDigest(state.q.trim()))) { loading = false; draw(); return; } // a hash is never sent as a search term
     ctrl = new AbortController();
     const mine = ctrl;
     loading = true;
     draw();
     try {
-      const page = await listModels({ ...filters(), cursor: state.cursor }, { signal: mine.signal });
+      // Featured is a separate live selection. Searches and filters always
+      // query the full registry, with the API's original pagination.
+      const opts = { signal: mine.signal };
+      const page = !state.q.trim() && browseOrder() === 'featured'
+        ? { items: await getFeatured(opts), next_cursor: null }
+        : await listModels({ ...filters(), cursor: state.cursor }, opts);
       if (mine !== ctrl) return;
       state.items.push(...page.items);
       state.cursor = page.next_cursor;
@@ -245,6 +258,10 @@ function mount(root) {
   }
 
   function drawFamilies() {
+    const featured = browseOrder() === 'featured';
+    $('#browse-label', root).textContent = featured ? 'Featured models' : hasFilters() ? 'Filtered models' : 'All families';
+    browseSwitch.textContent = featured ? 'Browse all families' : hasFilters() ? 'Clear filters' : 'Show featured models';
+    $('#empty h3', root).textContent = featured ? 'No featured models available' : 'No models match these filters';
     rows.innerHTML = String(html`${state.items.map((m) => html`
       ${familyRow(m)}
       ${(m.variants || []).map((v) => familyRow(v, { variant: true, parentId: m.repo_id }))}`)}`);
@@ -262,7 +279,7 @@ function mount(root) {
       const btn = $('[data-sort]', th);
       if (!btn) return;
       const key = btn.dataset.sort;
-      const active = key === state.sort;
+      const active = key === browseOrder();
       if (active) th.setAttribute('aria-sort', key === 'name' ? 'ascending' : 'descending');
       else th.removeAttribute('aria-sort');
       $('svg', btn).outerHTML = String(icon(active ? (key === 'name' ? 'up' : 'down') : 'sort', 14));
@@ -289,7 +306,10 @@ function mount(root) {
       const tree = await getTree(m.repo_id, { limit: TREE_PREVIEW }, { signal: treeCtrl.signal });
       state.trees.set(m.repo_id, tree);
       const panel = panelFor(key);
-      if (panel) panel.innerHTML = String(treePanel(m, tree));
+      if (panel) {
+        panel.innerHTML = String(treePanel(m, tree));
+        $(`[data-key="${CSS.escape(key)}"] .tree-sum`, root).textContent = treeSummary(tree.counts);
+      }
     } catch (err) {
       if (isAbort(err)) return;
       const panel = panelFor(key);
@@ -370,7 +390,7 @@ function mount(root) {
   /* ---------- Events ---------- */
 
   function reset() {
-    Object.assign(state, { q: '', kind: '', format: '', evidence: '' });
+    setQuery('');
     search.value = '';
     $('#kind-filter', root).value = '';
     $('#format-filter', root).value = '';
@@ -381,6 +401,7 @@ function mount(root) {
   let debounce;
   search.addEventListener('input', () => {
     state.q = search.value;
+    ctrl?.abort();
     clearTimeout(debounce);
     debounce = setTimeout(() => loadPage({ reset: true }), SEARCH_DEBOUNCE);
   });
@@ -397,6 +418,11 @@ function mount(root) {
     $(`#${id}`, root).addEventListener('change', (e) => { state[field] = e.target.value; loadPage({ reset: true }); });
   }
   more.addEventListener('click', () => loadPage());
+  browseSwitch.addEventListener('click', () => {
+    if (hasFilters()) return reset();
+    state.sort = state.sort === 'featured' ? 'name' : 'featured';
+    loadPage({ reset: true });
+  });
 
   root.addEventListener('click', (e) => {
     const toggle = e.target.closest('[data-toggle]');

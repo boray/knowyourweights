@@ -37,7 +37,7 @@ export async function render() {
           <h2 id="preview-title">Popular open-weight models</h2>
           <p>A curated selection with recorded weight fingerprints.</p>
         </div>
-        <a class="link-arrow" href="#models">All model families ${icon('arrow', 16)}</a>
+        <a class="link-arrow" href="#models">Explore model trees ${icon('arrow', 16)}</a>
       </div>
       <div id="home-preview">${loadingLine('Loading featured models…')}</div>
     </section>
@@ -74,6 +74,7 @@ export async function render() {
   return {
     html: view,
     mount(root) {
+      setQuery('');
       $('#home-search-form', root).addEventListener('submit', (e) => {
         e.preventDefault();
         setQuery($('#home-search', root).value.trim());
