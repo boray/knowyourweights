@@ -35,9 +35,9 @@ export async function render() {
       <div class="section-head">
         <div>
           <h2 id="preview-title">Popular open-weight models</h2>
-          <p>A curated selection with recorded weight fingerprints.</p>
+          <p>IBM’s signed Granite weights alongside Qwen4, Gemma 4 and other open releases.</p>
         </div>
-        <a class="link-arrow" href="#models">Explore model trees ${icon('arrow', 16)}</a>
+        <a class="link-arrow" href="#models">See what’s trending ${icon('arrow', 16)}</a>
       </div>
       <div id="home-preview">${loadingLine('Loading featured models…')}</div>
     </section>
@@ -54,7 +54,7 @@ export async function render() {
         <article class="trust-card">
           ${trustBadge('signed')}
           <h3>The publisher vouched for it</h3>
-          <p>The publisher signed the release, and the signature is recorded in a public transparency log. The registry currently checks file hashes only.</p>
+          <p>For two Granite releases, we verified IBM’s signature and matched every covered weight hash to its signed file list.</p>
           <p class="trust-means"><strong>You are trusting:</strong> the publisher.</p>
         </article>
         <article class="trust-card">
@@ -94,7 +94,6 @@ export async function render() {
               <span><strong>${formatKnown(st.families)}</strong> model families</span>
               <span><strong>${formatKnown(st.derivatives)}</strong> derivatives</span>
               <span><strong>${formatKnown(st.covered_files)}</strong> files fingerprinted</span>
-              <span><strong>${formatKnown(st.signed_releases)}</strong> signed releases</span>
             </p>
             ${st.counted_at ? html`<p class="small muted">Counted ${formatDate(st.counted_at)}.</p>` : ''}`);
         } catch (err) {

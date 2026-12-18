@@ -1,11 +1,12 @@
 // Models: browse model families, filter, search, and open a family's tree.
 
-import { getFeatured, listModels, getTree, modelHref, modelName, modelOwner, isAbort } from '../api.js';
+import { getFeatured, getTrending, listModels, getTree, modelHref, modelName, modelOwner, isAbort } from '../api.js';
 import {
   $, $$, html, icon, evidenceBadge, publisherMark, kindBadge,
   formatDate, formatCount, plural, normalizeDigest, isDigest, download,
   RELATION, CATEGORY, CATEGORIES, FORMATS, FORMAT_LABEL, hfTreeUrl, loadingLine, inlineError,
 } from '../ui.js';
+import { omsProof } from '../oms.js';
 import { handoff } from './verify.js';
 
 const TREE_PREVIEW = 12; // children fetched for an opened row
@@ -15,18 +16,18 @@ const KINDS = ['base', 'adapter', 'finetune', 'merge', 'quantized', 'unknown'];
 
 // Survives navigation so the list looks the same when you come back from a record.
 const state = {
-  q: '', kind: '', format: '', evidence: '', sort: 'featured',
+  q: '', kind: '', format: '', evidence: '', sort: 'trending',
   key: null, items: [], cursor: null, done: false,
   open: new Set(), trees: new Map(), scrollY: 0,
 };
 
 /** Start the list with a search already typed in (from the home page). */
 export function setQuery(q) {
-  Object.assign(state, { q, kind: '', format: '', evidence: '', sort: 'featured' });
+  Object.assign(state, { q, kind: '', format: '', evidence: '', sort: 'trending' });
 }
 
 const hasFilters = () => !!(state.kind || state.format || state.evidence);
-const browseOrder = () => state.sort === 'featured' && hasFilters() ? 'name' : state.sort;
+const browseOrder = () => state.sort === 'trending' && hasFilters() ? 'name' : state.sort;
 const queryKey = () => JSON.stringify([state.q.trim(), state.kind, state.format, state.evidence, state.sort]);
 
 export async function render({ from }) {
@@ -42,12 +43,12 @@ export async function render({ from }) {
         <label class="search">
           ${icon('search', 18)}
           <span class="visually-hidden">Search models</span>
-          <input id="models-search" type="search" value="${state.q}" placeholder="Search model paths, e.g. qwen3 or meta-llama/…" autocomplete="off" spellcheck="false">
+          <input id="models-search" type="search" value="${state.q}" placeholder="Search model paths, e.g. qwen4 or google/gemma-4" autocomplete="off" spellcheck="false">
           <kbd aria-hidden="true">/</kbd>
         </label>
         ${select('kind-filter', 'Kind', state.kind, [['', 'Any kind'], ...KINDS.map((k) => [k, RELATION[k]])])}
         ${select('format-filter', 'Format', state.format, [['', 'Any format'], ...FORMATS.map((f) => [f, FORMAT_LABEL[f]])])}
-        ${select('evidence-filter', 'Evidence', state.evidence, [['', 'Any evidence'], ['tracked', 'Tracked'], ['signed', 'Signed (none yet)', true]])}
+        ${select('evidence-filter', 'Evidence', state.evidence, [['', 'Any evidence'], ['tracked', 'Has hashes'], ['signed', 'OMS signed']])}
       </div>
 
       <div id="families-view">
@@ -212,6 +213,24 @@ function mount(root) {
 
   /* ---------- Loading pages ---------- */
 
+  async function fetchPage(opts) {
+    // Only the two reviewed homepage releases have pinned OMS proofs in v1.
+    if (state.evidence === 'signed') {
+      const q = state.q.trim().toLowerCase();
+      const items = (await getFeatured(opts)).filter(m => omsProof(m) &&
+        m.path.toLowerCase().includes(q) && (!state.kind || m.kind === state.kind) &&
+        (!state.format || m.format === state.format));
+      items.sort(browseOrder() === 'updated'
+        ? (a, b) => Date.parse(b.modified_at) - Date.parse(a.modified_at)
+        : (a, b) => a.path.localeCompare(b.path));
+      return { items, next_cursor: null };
+    }
+    if (!state.q.trim() && browseOrder() === 'trending') {
+      return { items: await getTrending(opts), next_cursor: null };
+    }
+    return listModels({ ...filters(), cursor: state.cursor }, opts);
+  }
+
   async function loadPage({ reset = false } = {}) {
     if (reset) {
       clearTimeout(debounce);
@@ -229,12 +248,7 @@ function mount(root) {
     loading = true;
     draw();
     try {
-      // Featured is a separate live selection. Searches and filters always
-      // query the full registry, with the API's original pagination.
-      const opts = { signal: mine.signal };
-      const page = !state.q.trim() && browseOrder() === 'featured'
-        ? { items: await getFeatured(opts), next_cursor: null }
-        : await listModels({ ...filters(), cursor: state.cursor }, opts);
+      const page = await fetchPage({ signal: mine.signal });
       if (mine !== ctrl) return;
       state.items.push(...page.items);
       state.cursor = page.next_cursor;
@@ -258,10 +272,10 @@ function mount(root) {
   }
 
   function drawFamilies() {
-    const featured = browseOrder() === 'featured';
-    $('#browse-label', root).textContent = featured ? 'Featured models' : hasFilters() ? 'Filtered models' : 'All families';
-    browseSwitch.textContent = featured ? 'Browse all families' : hasFilters() ? 'Clear filters' : 'Show featured models';
-    $('#empty h3', root).textContent = featured ? 'No featured models available' : 'No models match these filters';
+    const trending = browseOrder() === 'trending';
+    $('#browse-label', root).textContent = trending ? 'Trending · Added to the Hub in the last 60 days' : hasFilters() ? 'Filtered models' : 'All families';
+    browseSwitch.textContent = trending ? 'Browse all families' : hasFilters() ? 'Clear filters' : 'Show trending models';
+    $('#empty h3', root).textContent = trending ? 'No trending models available' : 'No models match these filters';
     rows.innerHTML = String(html`${state.items.map((m) => html`
       ${familyRow(m)}
       ${(m.variants || []).map((v) => familyRow(v, { variant: true, parentId: m.repo_id }))}`)}`);
@@ -420,7 +434,7 @@ function mount(root) {
   more.addEventListener('click', () => loadPage());
   browseSwitch.addEventListener('click', () => {
     if (hasFilters()) return reset();
-    state.sort = state.sort === 'featured' ? 'name' : 'featured';
+    state.sort = state.sort === 'trending' ? 'name' : 'trending';
     loadPage({ reset: true });
   });
 

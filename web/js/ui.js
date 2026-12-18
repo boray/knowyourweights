@@ -1,3 +1,5 @@
+import { omsProof } from './oms.js';
+
 // Small rendering toolkit: safe HTML templates, icons, badges, formatting,
 // digest patterns, clipboard, downloads and toasts. No dependencies.
 
@@ -66,28 +68,28 @@ export const icon = (name, size = 18) =>
 
 export const TRUST = {
   signed: {
-    label: 'Signed',
-    short: 'Signed',
+    label: 'OMS signed',
+    short: 'OMS signed',
     icon: 'signed',
-    blurb: 'The publisher signed this release and the signature was checked against a public transparency log.',
+    blurb: 'The covered weight hashes match IBM’s verified OpenSSF Model Signing statement.',
   },
   tracked: {
     label: 'Tracked',
     short: 'Tracked',
     icon: 'tracked',
-    blurb: 'No publisher signature. File hashes were recorded from Hugging Face at a pinned repository commit. Recorded, not verified.',
+    blurb: 'These hashes come from a pinned Hugging Face commit. No publisher signature has been verified here.',
   },
 };
 
-/** Badge for a trust level. Only "tracked" (and, later, "signed") earn one. */
+/** Display the evidence level for the covered weights. */
 export const trustBadge = (trust, { compact = false } = {}) => {
   const t = TRUST[trust];
   if (!t) return html`<span class="badge badge-none" title="No release evidence has been recorded for this model yet.">${icon('minus', 14)}${compact ? 'None' : 'No evidence yet'}</span>`;
   return html`<span class="badge badge-${trust === 'tracked' ? 'derived' : trust}" title="${t.blurb}">${icon(t.icon, 14)}${compact ? t.short : t.label}</span>`;
 };
 
-/** Badge for an API model: Tracked only when evidence is exactly "tracked". */
-export const evidenceBadge = (m, opts) => trustBadge(m?.evidence === 'tracked' ? 'tracked' : null, opts);
+/** A publisher signature is separate from the API's tracked manifest. */
+export const evidenceBadge = (m, opts) => trustBadge(omsProof(m) ? 'signed' : m.evidence === 'tracked' ? 'tracked' : null, opts);
 
 /** Kinds as the API names them. */
 export const RELATION = {

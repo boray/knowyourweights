@@ -6,6 +6,7 @@ import {
   getModel, getHistoryPage, getTree, getRelease, getEvidence, findByPath,
   modelHref, modelName, modelOwner, isAbort,
 } from '../api.js';
+import { omsProof } from '../oms.js';
 import { treeItem } from './models.js';
 import { handoff } from './verify.js';
 import { sha256Hex } from '../manifest.js';
@@ -49,6 +50,7 @@ export async function render({ params: [repoId] }) {
   }
 
   const name = modelName(model);
+  const proof = omsProof(model);
   const tracked = model.evidence === 'tracked';
   const hasRelease = model.release_id != null;
   const hf = `https://huggingface.co/${model.path}`;
@@ -76,6 +78,14 @@ export async function render({ params: [repoId] }) {
 
     <div class="record-grid">
       <div class="record-main">
+        ${proof ? html`
+        <section class="statement statement-signed">
+          <span class="statement-icon">${icon('signed', 22)}</span>
+          <div>
+            <h2>IBM signed these weights</h2>
+            <p>We verified ${external(`${hf}/resolve/${proof.commit}/model.sig`, 'IBM’s signature')} for <code>Granite-verify@ibm.com</code> and matched every covered weight hash. Rekor entry ${proof.log}.</p>
+          </div>
+        </section>` : html`
         <section class="statement statement-${tracked ? 'derived' : 'none'}">
           <span class="statement-icon">${icon(tracked ? 'tracked' : 'minus', 22)}</span>
           <div>
@@ -84,7 +94,7 @@ export async function render({ params: [repoId] }) {
               ? html`These file hashes were reported by Hugging Face${model.head_sha ? html` at commit <code>${model.head_sha.slice(0, 12)}</code>` : ''} and recorded by the registry. They catch changed or swapped files, but you are trusting the platform and the uploader. Nothing here is a verified signature.`
               : html`${MANIFEST_STATE[model.manifest_state] || 'The registry has not recorded a manifest for this model.'}${hasRelease ? '' : ' Release downloads and checks are unavailable until a release is recorded.'}`}</p>
           </div>
-        </section>
+        </section>`}
 
         <section class="panel" id="model-tree" aria-labelledby="tree-title">
           <div class="panel-head">
@@ -176,7 +186,9 @@ export async function render({ params: [repoId] }) {
           <h2 class="panel-title">${icon('info', 17)}What a match means</h2>
           <ul>
             <li>A matching file is byte-for-byte identical to the listed one.</li>
-            <li>Tracked means the hashes were recorded from Hugging Face. It is not a signature from the publisher.</li>
+            <li>${proof
+              ? 'IBM signed the weight hashes. The registry generates the downloadable manifest.'
+              : 'Tracked means the registry recorded hashes from Hugging Face.'}</li>
             ${parents.length ? html`<li>It doesn’t prove this was really made from ${parents[0].parent_path}. That link is only declared.</li>` : ''}
             <li>It says nothing about model safety or behaviour.</li>
           </ul>

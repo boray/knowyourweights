@@ -162,6 +162,9 @@ export const getStatus = (opts) => getJSON('/status', {}, opts);
 /** A curated shortlist of visible releases, already in display order. */
 export const getFeatured = (opts) => getJSON('/featured', {}, opts);
 
+/** Recently created releases ordered by Hub trending score. */
+export const getTrending = (opts) => getJSON('/trending', {}, opts);
+
 /**
  * GET /models: one page.
  * @param {{q?, path?, kind?, format?, evidence?, sort?, compact?, cursor?, limit?}} params

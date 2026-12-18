@@ -43,7 +43,7 @@ export async function render() {
           <li>the transparency-log entry exists and its inclusion proof is valid;</li>
           <li>the signature over the file list is valid.</li>
         </ol>
-        <p class="callout callout-signed">${icon('signed', 18)}<span><strong>You are trusting the publisher.</strong> No release in the registry is Signed yet: signature checks are planned, and until they ship the Signed label is never shown.</span></p>
+        <p class="callout callout-signed">${icon('signed', 18)}<span><strong>You are trusting the publisher.</strong> The OMS signed badge covers two reviewed Granite releases. We verified the signatures offline for <code>Granite-verify@ibm.com</code> from <code>https://sigstore.verify.ibm.com/oauth2</code> and matched all covered weight hashes. The badge is pinned to the exact commit and manifest fingerprint. IBM signed the file list. The registry generates its own manifest.</span></p>
       </section>
 
       <section id="derived">
@@ -58,7 +58,7 @@ export async function render() {
       <section id="coverage">
         <h2>What's listed</h2>
         <p>The registry scans Hugging Face and keeps the result current, with a full scan and incremental updates in between. Right now it counts <span id="meth-stats">…</span></p>
-        <p>It is organised like Hugging Face's model tree. The browsable list shows language and vision-language <strong>model families</strong>, with <strong>official variants</strong> from the same publisher right under them. Everything else sits in its parent's tree, as an adapter, fine-tune, merge, quantization or unclassified child. Models that aren't language models are fingerprinted so their files verify, but they appear only in search.</p>
+        <p>The Models page opens with recent releases from selected publishers. We check the Hub’s text generation and image-text-to-text trending lists every six hours, keep repositories created in the last 60 days with published fingerprints, and show the highest-scoring entry per publisher. Choose Browse all families to see the full catalog. The browsable list shows language and vision-language <strong>model families</strong>, with <strong>official variants</strong> from the same publisher right under them. Everything else sits in its parent's tree, as an adapter, fine-tune, merge, quantization or unclassified child. Models that aren't language models are fingerprinted so their files verify, but they appear only in search.</p>
         <p>The parent link is only <em>declared</em>, in the uploader's model card or Hub tags: the registry shows it, but nothing yet checks that the weights really came from that parent.</p>
         <p>Each model also keeps a <strong>history</strong>: every time the registry observed a new commit, a rename, a delisting or a rollback, newest first.</p>
       </section>
@@ -90,7 +90,7 @@ export async function render() {
         <h2>Check our work</h2>
         <p>The site is a convenience, not an authority. Everything it shows can be downloaded and verified without us:</p>
         <ul>
-          <li>Every record is available from a public, read-only API. See ${html`<a href="#data">Data &amp; API</a>`}.</li>
+          <!-- Data & API is temporarily disabled. -->
           <li>Each record offers a <code>SHA256SUMS</code> file for <code>sha256sum -c</code>, its <code>manifest.json</code> exactly as published, and the commands to check it.</li>
           <li>The release fingerprint can be recomputed in your browser from any record page.</li>
           <li>Hashing in the browser runs entirely on your device. Nothing is uploaded.</li>

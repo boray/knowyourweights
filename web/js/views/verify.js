@@ -1,3 +1,4 @@
+import { omsProof } from '../oms.js';
 import {
   getRelease, getEvidence, lookupDigestPrivately, modelHref, modelName, isAbort,
 } from '../api.js';
@@ -348,7 +349,7 @@ function mount(root, { scope: initialScope, intent }) {
     const bad = count('different') + count('error');
     const missing = count('missing');
     const total = pairs.length;
-    const tracked = release.evidence === 'tracked';
+    const proof = omsProof(release);
 
     let tone, ic, title, sub;
     if (bad) {
@@ -365,8 +366,8 @@ function mount(root, { scope: initialScope, intent }) {
       sub = 'What you have is right, but this isn’t a full match: every covered file of the release has to be present.';
     } else {
       [tone, ic] = ['tracked', 'check'];
-      title = tracked ? 'Matches the hashes Hugging Face reported. Not a signature.' : 'Every covered file matches the recorded release.';
-      sub = `Identical to ${release.repo} at commit ${release.commit?.slice(0, 7) || '?'} (${plural(total, 'covered file')}). That shows you have what Hugging Face served, not what the publisher intended. ${LIMITS}`;
+      title = proof ? 'All covered files match IBM’s signed weight hashes.' : 'Matches the hashes Hugging Face reported. Not a signature.';
+      sub = `Identical to ${release.repo} at commit ${release.commit?.slice(0, 7) || '?'} (${plural(total, 'covered file')}). ${LIMITS}`;
     }
 
     run.className = `result is-${tone}`;
@@ -375,7 +376,7 @@ function mount(root, { scope: initialScope, intent }) {
     $('#run-icon', run).innerHTML = String(icon(ic, 22));
     $('#run-title', run).textContent = title;
     $('#run-sub', run).textContent = sub;
-    $('#run-actions', run).innerHTML = String(actions(release.repo_id, release.repo, tone));
+    $('#run-actions', run).innerHTML = String(actions(release.repo_id, release.repo, tone, proof));
     if (bad || missing) $('#run-files', run).open = true;
     reveal();
 
@@ -462,9 +463,9 @@ function mount(root, { scope: initialScope, intent }) {
 /* ---------------------------------------------------------------- */
 
 /** What to do next: open the record and, unless it failed, ask the publisher to sign. */
-function actions(repoId, path, tone) {
+function actions(repoId, path, tone, proof) {
   const record = html`<a class="btn btn-ghost" href="${modelHref(repoId)}">Open the record ${icon('arrow', 15)}</a>`;
-  if (tone === 'bad' || !path) return html`<div class="btn-row">${record}</div>`;
+  if (proof || tone === 'bad' || !path) return html`<div class="btn-row">${record}</div>`;
   return html`<div class="btn-row">
     <a class="btn" href="${askToSignUrl(path)}" target="_blank" rel="noopener">${icon('signed', 17)}Ask the publisher to sign</a>
     ${record}
@@ -496,8 +497,10 @@ function digestVerdict(digest, hits, file, complete) {
       html`<details class="files"><summary>Show SHA-256</summary>${hashLine}</details>`);
   }
   // The current head can differ from the release that matched the digest.
-  const ranked = [...hits].sort((a, b) => Number(b.match_type === 'release') - Number(a.match_type === 'release'));
+  const rank = h => h.match_type === 'release' ? 2 : omsProof(h, digest) ? 1 : 0;
+  const ranked = [...hits].sort((a, b) => rank(b) - rank(a));
   const hit = ranked[0];
+  const proof = omsProof(hit, digest);
   const repo = hit.repo;
   const where = hit.match_type === 'release' ? `the whole-release fingerprint of ${repo}` : `${hit.path} in ${repo}`;
   const partOfMore = hit.match_type === 'file' && !hit.path?.endsWith('.gguf') ? ' This checks one file. Drop the whole folder to check the rest.' : '';
@@ -505,9 +508,11 @@ function digestVerdict(digest, hits, file, complete) {
   const others = ranked.length > 1
     ? html`<p class="small muted">Also in ${plural(ranked.length - 1, 'other place')}: ${ranked.slice(1, 6).map((h, i) => html`${i ? ', ' : ''}<a href="${modelHref(h.repo_id)}">${h.repo} @ ${h.commit.slice(0, 7)}${h.path ? ` (${h.path})` : ''}</a>`)}${ranked.length > 6 ? '…' : ''}</p>`
     : '';
-  const tail = html`${actions(hit.repo_id, repo, 'ok')}<details class="files"><summary>Show details</summary>${hashLine}${others}</details>`;
+  const tail = html`${actions(hit.repo_id, repo, 'ok', proof)}<details class="files"><summary>Show details</summary>${hashLine}${others}</details>`;
   return verdict('tracked', 'check',
-    hit.match_type === 'release' ? `${what} matches a release fingerprint.` : `${what} matches the hashes Hugging Face reported. Not a signature.`,
+    hit.match_type === 'release' ? `${what} matches a release fingerprint.`
+      : proof ? `${what} matches a weight hash signed by IBM.`
+      : `${what} matches the hashes Hugging Face reported. Not a signature.`,
     `Identical to ${where} at commit ${hit.commit.slice(0, 7)} (release ${hit.release_id}).${partOfMore}${split} ${LIMITS}`,
     tail);
 }

@@ -7,7 +7,7 @@ import * as modelsView from './views/models.js';
 import * as modelView from './views/model.js';
 import * as verifyView from './views/verify.js';
 import * as methodologyView from './views/methodology.js';
-import * as dataView from './views/data.js';
+// import * as dataView from './views/data.js';
 
 // Routes are plain #names so links survive hosts that only pass simple
 // fragments, e.g. #models, #verify-folder, #model-<repo_id>.
@@ -18,7 +18,7 @@ const routes = [
   { pattern: /^model-(.+)$/, view: modelView, nav: 'models' },
   { pattern: /^verify(?:-(hash|file|folder))?$/, view: verifyView, nav: 'verify' },
   { pattern: /^methodology$/, view: methodologyView, nav: 'methodology' },
-  { pattern: /^data$/, view: dataView, nav: 'data' },
+//   { pattern: /^data$/, view: dataView, nav: 'data' },
 ];
 
 const siteTitle = document.title;
