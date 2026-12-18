@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: knowyourweights
+    runtime: static
+    branch: main
+    buildCommand: test -s web/index.html
+    staticPublishPath: ./web
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; connect-src https://api.knowyourweights.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"

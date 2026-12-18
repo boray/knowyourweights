@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Public fingerprints for open-weight AI model releases, labelled by how far each can be trusted. Check a hash, a file or a whole model folder. Your files never leave your device.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <title>knowyourweights.com</title>
+  <meta name="application-name" content="knowyourweights.com">
+  <meta name="claude:search" content="knowyourweights.com lists SHA-256 fingerprints for open-weight AI models including Granite, Llama, Qwen, Gemma and DeepSeek. Search model families, explore derivatives, or check a hash, file or model folder against a pinned release. Files are hashed in your browser.">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#" aria-label="knowyourweights.com home">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect width="28" height="28" rx="7" class="brand-bg"/>
+          <g class="brand-px">
+            <rect x="5" y="13" width="3" height="3"/><rect x="8" y="16" width="3" height="3"/>
+            <rect x="11" y="19" width="3" height="3"/><rect x="14" y="16" width="3" height="3"/>
+            <rect x="17" y="13" width="3" height="3"/><rect x="20" y="10" width="3" height="3"/>
+            <rect x="20" y="7" width="3" height="3" class="dim"/>
+          </g>
+        </svg>
+        <span>knowyourweights.com</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#models" data-nav="models">Models</a>
+        <a href="#verify" data-nav="verify">Verify</a>
+        <a href="#methodology" data-nav="methodology">Methodology</a>
+        <a href="#data" data-nav="data">Data &amp; API</a>
+      </nav>
+      <a class="btn btn-primary header-cta" href="#verify">
+        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Verify<span class="cta-detail"> a model</span></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <div id="app" aria-live="polite">
+      <div class="loading"><span class="spinner" aria-hidden="true"></span>Loading…</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <div>
+        <strong>knowyourweights.com</strong>
+        <p>Fingerprints for open-weight AI models. Files you check are hashed on your device and never uploaded.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="#methodology">How verification works</a>
+        <a href="#models">Browse models</a>
+        <a href="#data">Registry data</a>
+        <a href="#verify">Verify a model</a>
+      </nav>
+      <p class="footer-meta" id="snapshot-meta"></p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
