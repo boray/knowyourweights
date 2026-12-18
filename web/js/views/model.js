@@ -370,9 +370,7 @@ function mount(root, model) {
       drawTree();
       return;
     }
-    const firstOpen = counts.quantized ? 'quantized' : CATEGORIES.find((c) => counts[c]);
     drawTree();
-    if (firstOpen) toggleCat(firstOpen);
   }
 
   async function loadCat(c, { reset = false } = {}) {

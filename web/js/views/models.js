@@ -1,16 +1,15 @@
 // Models: browse model families, filter, search, and open a family's tree.
 
-import { getFeatured, getTrending, listModels, getTree, modelHref, modelName, modelOwner, isAbort } from '../api.js';
+import { getFeatured, getTrending, listModels, getTree, topDownloads, modelHref, modelName, modelOwner, isAbort } from '../api.js';
 import {
   $, $$, html, icon, evidenceBadge, kindBadge,
   formatDate, formatCount, plural, normalizeDigest, isDigest, download,
-  RELATION, CATEGORY, CATEGORIES, FORMATS, FORMAT_LABEL, hfTreeUrl, loadingLine, inlineError,
+  RELATION, CATEGORY, CATEGORIES, FORMATS, FORMAT_LABEL, loadingLine, inlineError,
 } from '../ui.js';
 import { modelLogo } from '../logos.js';
 import { omsProof } from '../oms.js';
 import { handoff } from './verify.js';
 
-const TREE_PREVIEW = 12; // children fetched for an opened row
 const SEARCH_DEBOUNCE = 300;
 
 const KINDS = ['base', 'adapter', 'finetune', 'merge', 'quantized', 'unknown'];
@@ -152,35 +151,19 @@ function familyRow(m, { variant = false, parentId = '' } = {}) {
       <td data-label="Model tree" class="tree-sum">${treeSummary(state.trees.get(m.repo_id)?.counts || m.child_counts)}</td>
       <td data-label="Updated">${m.modified_at ? html`<time datetime="${m.modified_at}">${formatDate(m.modified_at)}</time>` : '—'}</td>
     </tr>
-    ${open ? html`<tr class="tree-row"><td colspan="6"><div class="tree-panel" data-panel="${key}">${loadingLine('Loading the model tree…')}</div></td></tr>` : ''}`;
+    ${open ? html`<tr class="tree-row"><td colspan="6"><div class="tree-panel" data-panel="${key}">${loadingLine('Loading top downloads…')}</div></td></tr>` : ''}`;
 }
 
-/** Hugging Face-style tree preview for an opened row. */
-export function treePanel(m, tree) {
-  const counts = tree.counts || m.child_counts || {};
-  const byRel = new Map();
-  for (const child of tree.items) {
-    if (!byRel.has(child.relation)) byRel.set(child.relation, []);
-    byRel.get(child.relation).push(child);
-  }
+/** A single ranked list, independent of the paginated categories on the record. */
+export function treePanel(m, items, error = null) {
   return html`
-    <ul class="hf-tree">
-      ${CATEGORIES.map((c) => {
-        const n = counts[c] || 0;
-        const list = byRel.get(c) || [];
-        const hf = hfTreeUrl(m.path, c);
-        return html`
-          <li class="hf-cat ${n ? '' : 'is-empty'}">
-            <div class="hf-cat-head">
-              <strong>${CATEGORY[c].label}</strong>
-              <span class="hf-counts">${n.toLocaleString('en-US')} in the registry${hf ? html` · <a href="${hf}" target="_blank" rel="noopener noreferrer">on Hugging Face${icon('external', 12)}</a>` : ''}</span>
-            </div>
-            ${list.length ? html`<ul class="hf-items">${list.map((x) => treeItem(x))}</ul>` : ''}
-            ${n > list.length ? html`<a class="hf-more" href="${modelHref(m)}">${plural(n - list.length, `more ${CATEGORY[c].one}`, `more ${CATEGORY[c].many}`)} on the model page ${icon('arrow', 13)}</a>` : ''}
-          </li>`;
-      })}
-    </ul>
-    <a class="link-arrow tree-open" href="${modelHref(m)}">Open ${modelName(m)} ${icon('arrow', 14)}</a>`;
+    <div class="hf-cat-head">
+      <strong>Most downloaded derivatives</strong>
+      <span class="hf-counts">Hugging Face downloads · Last 30 days</span>
+    </div>
+    ${error || (items.length ? html`<ol class="hf-items">${items.map(treeItem)}</ol>`
+      : html`<p class="small muted">No derivative downloads reported.</p>`)}
+    <a class="link-arrow tree-open" href="${modelHref(m)}">View full model tree ${icon('arrow', 14)}</a>`;
 }
 
 export function treeItem(m) {
@@ -188,8 +171,8 @@ export function treeItem(m) {
     ${modelLogo(m.path, 24)}
     ${m.format && m.format !== 'unknown' ? html`<span class="kind kind-quant">${FORMAT_LABEL[m.format] || m.format}</span>` : ''}
     <span class="hf-id">${m.path}</span>
-    ${m.evidence === 'tracked' ? '' : html`<span class="hf-kids" title="No release evidence recorded yet">no evidence</span>`}
-    <span class="hf-dl">${formatCount(m.downloads_30d)}</span>
+    ${m.evidence === null ? html`<span class="hf-kids" title="No release evidence recorded yet">no evidence</span>` : ''}
+    ${m.downloads_30d != null ? html`<span class="hf-dl" title="${plural(m.downloads_30d, 'download')}">${formatCount(m.downloads_30d)}</span>` : ''}
   </a></li>`;
 }
 
@@ -313,23 +296,33 @@ function mount(root) {
 
   const panelFor = (key) => $(`[data-panel="${CSS.escape(key)}"]`, root);
 
+  const pending = new Set();
+
   async function fillPanel(key) {
     const m = findRow(key);
-    if (!panelFor(key) || !m) return;
+    if (!panelFor(key) || !m || pending.has(key)) return;
     const known = state.trees.get(m.repo_id);
-    if (known) { panelFor(key).innerHTML = String(treePanel(m, known)); return; }
+    if (known) { panelFor(key).innerHTML = String(treePanel(m, known.items)); return; }
+    pending.add(key);
+    const opts = { signal: treeCtrl.signal };
     try {
-      const tree = await getTree(m.repo_id, { limit: TREE_PREVIEW }, { signal: treeCtrl.signal });
-      state.trees.set(m.repo_id, tree);
+      const [items, counts] = await Promise.all([
+        topDownloads(m.path, opts),
+        m.child_counts || getTree(m.repo_id, { limit: 1 }, opts).then(t => t.counts).catch(() => null),
+      ]);
+      state.trees.set(m.repo_id, { items, counts });
       const panel = panelFor(key);
       if (panel) {
-        panel.innerHTML = String(treePanel(m, tree));
-        $(`[data-key="${CSS.escape(key)}"] .tree-sum`, root).textContent = treeSummary(tree.counts);
+        panel.innerHTML = String(treePanel(m, items));
+        if (counts) $(`[data-key="${CSS.escape(key)}"] .tree-sum`, root).textContent = treeSummary(counts);
       }
     } catch (err) {
       if (isAbort(err)) return;
       const panel = panelFor(key);
-      if (panel) panel.innerHTML = String(inlineError(err, `tree:${key}`, 'Couldn’t load the model tree'));
+      const error = inlineError(err, `tree:${key}`, 'Couldn’t load Hugging Face downloads');
+      if (panel) panel.innerHTML = String(treePanel(m, [], error));
+    } finally {
+      pending.delete(key);
     }
   }
 
@@ -455,7 +448,7 @@ function mount(root) {
       else if (key.startsWith('tree:')) {
         const k = key.slice(5);
         const panel = panelFor(k);
-        if (panel) panel.innerHTML = String(loadingLine('Loading the model tree…'));
+        if (panel) panel.innerHTML = String(loadingLine('Loading top downloads…'));
         fillPanel(k);
       }
       return;
