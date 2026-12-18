@@ -6,6 +6,7 @@ import {
   formatDate, formatCount, plural, normalizeDigest, isDigest, download,
   RELATION, CATEGORY, CATEGORIES, FORMATS, FORMAT_LABEL, hfTreeUrl, loadingLine, inlineError,
 } from '../ui.js';
+import { modelLogo } from '../logos.js';
 import { omsProof } from '../oms.js';
 import { handoff } from './verify.js';
 
@@ -138,6 +139,7 @@ function familyRow(m, { variant = false, parentId = '' } = {}) {
       <td data-label="Model">
         <div class="model-cell">
           ${variant ? html`<span class="variant-mark" aria-hidden="true"></span>` : ''}
+          ${modelLogo(m.path)}
           <div>
             <a href="${modelHref(m)}" class="model-name">${name}</a>
             <span class="model-id">${m.path}</span>
@@ -183,6 +185,7 @@ export function treePanel(m, tree) {
 
 export function treeItem(m) {
   return html`<li><a class="hf-item" href="${modelHref(m)}">
+    ${modelLogo(m.path, 24)}
     ${m.format && m.format !== 'unknown' ? html`<span class="kind kind-quant">${FORMAT_LABEL[m.format] || m.format}</span>` : ''}
     <span class="hf-id">${m.path}</span>
     ${m.evidence === 'tracked' ? '' : html`<span class="hf-kids" title="No release evidence recorded yet">no evidence</span>`}
@@ -337,6 +340,7 @@ function mount(root) {
       ? html`<span class="muted">${m.pipeline_tag || RELATION[m.kind] || 'Model'}</span>`
       : html`${RELATION[m.kind] || 'Model'}${m.variant_of ? ' · official variant' : ''}`;
     return html`<li><a class="result-item" href="${modelHref(m)}">
+      ${modelLogo(m.path)}
       <span class="result-text"><strong>${m.path}</strong><small>${where}</small></span>
       <span class="badge-row">${m.kind === 'quantized' ? kindBadge(m) : ''}${evidenceBadge(m, { compact: true })}</span>
       <span class="hf-dl">${formatCount(m.downloads_30d)}</span>

@@ -1,8 +1,80 @@
-IBM, Qwen, Gemma and DeepSeek SVGs from @lobehub/icons-static-svg 1.107.0
+SVGs from @lobehub/icons-static-svg 1.107.0
 https://github.com/lobehub/lobe-icons
-Original filenames: ibm.svg, qwen-color.svg, gemma-color.svg, deepseek-color.svg
+Original filenames (the -color suffix is omitted locally)
+ai2-color.svg
+alephalpha.svg
+apple.svg
+arcee-color.svg
+baai.svg
+baidu-color.svg
+bfl.svg
+bytedance-color.svg
+cloudflare-color.svg
+cohere-color.svg
+deepseek-color.svg
+gemma-color.svg
+google-color.svg
+huggingface-color.svg
+ibm.svg
+internlm-color.svg
+jina.svg
+kimi-color.svg
+liquid.svg
+lmstudio.svg
+meta-color.svg
+microsoft-color.svg
+minimax-color.svg
+mistral-color.svg
+moonshot.svg
+nousresearch.svg
+nvidia-color.svg
+openai.svg
+perplexity-color.svg
+qwen-color.svg
+stability-color.svg
+stepfun-color.svg
+tencent-color.svg
+tii-color.svg
+together-color.svg
+unsloth-color.svg
+xiaomimimo.svg
+yi-color.svg
+zai.svg
+zhipu-color.svg
 
-Thinking Machines Lab profile image from https://huggingface.co/thinkingmachines
+Publisher profile images from Hugging Face
+
+nanbeige.webp — https://huggingface.co/Nanbeige
+https://cdn-avatars.huggingface.co/v1/production/uploads/646f0d118ff94af23bc44aab/GXHCollpMRgvYqUXQ2BQ7.png
+
+amazon-fmr.webp — https://huggingface.co/Amazon-FMR
+https://cdn-avatars.huggingface.co/v1/production/uploads/6b0499821ee4b24da8484002/1yhAN4vvChe0HS-sOOg2X.png
+
+openbmb.webp — https://huggingface.co/openbmb
+https://cdn-avatars.huggingface.co/v1/production/uploads/1670387859384-633fe7784b362488336bbfad.png
+
+mlx-community.webp — https://huggingface.co/mlx-community
+https://cdn-avatars.huggingface.co/v1/production/uploads/623c830997ddced06d78699b/3qTjC7d3YFCJTwpxd2noq.png
+
+ggml-org.webp — https://huggingface.co/ggml-org
+https://cdn-avatars.huggingface.co/v1/production/uploads/63148d3b996c52bf0142cdbe/HXyNkyB0_nHI5WDNdiKHZ.png
+
+huggingfacetb.webp — https://huggingface.co/HuggingFaceTB
+https://cdn-avatars.huggingface.co/v1/production/uploads/651e96991b97c9f33d26bde6/e4VK7uW5sTeCYupD0s_ob.png
+
+prism-ml.webp — https://huggingface.co/prism-ml
+https://cdn-avatars.huggingface.co/v1/production/uploads/6920b71747acb07530915d41/mEaEo0tgAYZn-NB6S-nuP.png
+
+wan-ai.webp — https://huggingface.co/Wan-AI
+https://cdn-avatars.huggingface.co/v1/production/uploads/67b610677ea7952def8b29c6/N6jQbbeaa_FcUY-wI1dgG.png
+
+bigscience.webp — https://huggingface.co/bigscience
+https://cdn-avatars.huggingface.co/v1/production/uploads/1634806038075-5df7e9e5da6d0311fd3d53f9.png
+
+sentence-transformers.webp — https://huggingface.co/sentence-transformers
+https://cdn-avatars.huggingface.co/v1/production/uploads/1609621322398-5eff4688ff69163f6f59e66c.png
+
+thinkingmachines.webp — https://huggingface.co/thinkingmachines
 https://cdn-avatars.huggingface.co/v1/production/uploads/680a76de1b8d08640089fab0/r60-JyW_pv4llgjEyDYj9.png
 
 Logos identify their respective brands. The following license covers the Lobe Icons SVGs.

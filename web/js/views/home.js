@@ -5,22 +5,8 @@ import {
   $, html, icon, trustBadge, evidenceBadge, copyButton, formatKnown, formatDate,
   loadingLine, inlineError,
 } from '../ui.js';
+import { modelLogo } from '../logos.js';
 import { setQuery } from './models.js';
-
-// Keep the homepage self-contained. Unrecognized models render without a logo.
-const logos = new Map([
-  ['ibm-granite/granite-4.0-1b', 'ibm.svg'],
-  ['ibm-granite/granite-4.0-h-micro', 'ibm.svg'],
-  ['Qwen/Qwen4-35B-A3B', 'qwen.svg'],
-  ['google/gemma-4-31B-it', 'gemma.svg'],
-  ['deepseek-ai/DeepSeek-V4.1-Flash-1214', 'deepseek.svg'],
-  ['thinkingmachines/Inkling-2-Mini', 'thinkingmachines.webp'],
-]);
-
-function modelLogo(path) {
-  const file = logos.get(path);
-  return file ? html`<img class="model-logo" src="icons/${file}" alt="" width="52" height="52">` : '';
-}
 
 export async function render() {
   const view = html`
@@ -125,7 +111,7 @@ export async function render() {
             <ul class="preview-list">
               ${models.map((m) => html`
                 <li class="preview-item">
-                  ${modelLogo(m.path)}
+                  ${modelLogo(m.path, 52)}
                   <div class="preview-main">
                     <a class="model-name" href="${modelHref(m)}">${modelName(m)}</a>
                     <span class="model-id">${m.path}</span>
