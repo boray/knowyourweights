@@ -1,4 +1,4 @@
-// Models: browse base families and search the full registry.
+// Models: browse publisher releases and search the full registry.
 
 import { getFeatured, getTrending, listModels, modelHref, modelName, modelOwner, isAbort } from '../api.js';
 import {
@@ -35,7 +35,7 @@ export async function render({ from }) {
     <header class="page-head">
       <p class="eyebrow">The registry</p>
       <h1 tabindex="-1">Models</h1>
-      <p class="lede">Browse base models or search for any release, including adapters, fine-tunes, merges and quantizations.</p>
+      <p class="lede">Browse publisher releases, including instruct and reasoning models. Search the full registry for fine-tunes, adapters, merges and quantizations.</p>
     </header>
 
     <section class="section models-list" aria-label="All models">
@@ -46,7 +46,7 @@ export async function render({ from }) {
           <input id="models-search" type="search" value="${state.q}" placeholder="Search model paths, e.g. qwen4 or google/gemma-4" autocomplete="off" spellcheck="false">
           <kbd aria-hidden="true">/</kbd>
         </label>
-        ${select('kind-filter', 'Kind', state.kind, [['', 'Any kind'], ...KINDS.map((k) => [k, RELATION[k]])])}
+        ${select('kind-filter', 'Model type', state.kind, [['', 'Any model type'], ...KINDS.map((k) => [k, k === 'base' ? 'No declared source' : RELATION[k]])])}
         ${select('format-filter', 'Format', state.format, [['', 'Any format'], ...FORMATS.map((f) => [f, FORMAT_LABEL[f]])])}
         ${select('evidence-filter', 'Evidence', state.evidence, [['', 'Any evidence'], ['tracked', 'Has hashes'], ['signed', 'OMS signed']])}
       </div>
@@ -114,10 +114,7 @@ function sortHeader(key, label) {
   </th>`;
 }
 
-// Trending and signed selections can also contain fine-tunes or quantizations.
-const isFamily = m => m.model_group === 'family' && m.kind === 'base' && !m.variant_of;
-
-function familyRow(m) {
+function modelRow(m) {
   return html`
     <tr class="fam-row">
       <td data-label="Model">
@@ -147,6 +144,8 @@ function mount(root) {
   let loading = false;
   let lastError = null;
   const kindFilter = $('#kind-filter', root);
+  const formatFilter = $('#format-filter', root);
+  const searchFormats = ['gguf', 'onnx', 'mixed'];
 
   const filters = () => ({
     q: state.q.trim() || null,
@@ -163,7 +162,7 @@ function mount(root) {
     if (state.evidence === 'signed') {
       const q = state.q.trim().toLowerCase();
       const items = (await getFeatured(opts)).filter(m => omsProof(m) &&
-        (q ? m.path.toLowerCase().includes(q) : isFamily(m)) &&
+        m.path.toLowerCase().includes(q) &&
         (!state.kind || m.kind === state.kind) &&
         (!state.format || m.format === state.format));
       items.sort(browseOrder() === 'updated'
@@ -172,7 +171,7 @@ function mount(root) {
       return { items, next_cursor: null };
     }
     if (!state.q.trim() && browseOrder() === 'trending') {
-      return { items: (await getTrending(opts)).filter(isFamily), next_cursor: null };
+      return { items: await getTrending(opts), next_cursor: null };
     }
     return listModels({ ...filters(), cursor: state.cursor }, opts);
   }
@@ -180,7 +179,10 @@ function mount(root) {
   async function loadPage({ reset = false } = {}) {
     if (reset) {
       clearTimeout(debounce);
-      if (!state.q.trim()) state.kind = kindFilter.value = '';
+      if (!state.q.trim()) {
+        state.kind = kindFilter.value = '';
+        if (searchFormats.includes(state.format)) state.format = formatFilter.value = '';
+      }
       state.key = queryKey();
       state.items = [];
       state.cursor = null;
@@ -213,6 +215,9 @@ function mount(root) {
   function draw() {
     const searching = !!state.q.trim();
     kindFilter.closest('label').hidden = !searching;
+    for (const option of formatFilter.options) {
+      option.hidden = !searching && searchFormats.includes(option.value);
+    }
     familiesView.hidden = searching;
     searchView.hidden = !searching;
     if (searching) drawSearch();
@@ -221,10 +226,10 @@ function mount(root) {
 
   function drawFamilies() {
     const trending = browseOrder() === 'trending';
-    $('#browse-label', root).textContent = trending ? 'Trending · Added to the Hub in the last 60 days' : hasFilters() ? 'Filtered models' : 'All families';
-    browseSwitch.textContent = trending ? 'Browse all families' : hasFilters() ? 'Clear filters' : 'Show trending models';
+    $('#browse-label', root).textContent = trending ? 'Trending · Added to the Hub in the last 60 days' : hasFilters() ? 'Filtered models' : 'All models';
+    browseSwitch.textContent = trending ? 'Browse all models' : hasFilters() ? 'Clear filters' : 'Show trending models';
     $('#empty h3', root).textContent = trending ? 'No trending models available' : 'No models match these filters';
-    rows.innerHTML = String(html`${state.items.map(familyRow)}`);
+    rows.innerHTML = String(html`${state.items.map(modelRow)}`);
 
     listState.innerHTML = String(lastError
       ? inlineError(lastError, 'list', 'Couldn’t load models')
@@ -293,7 +298,7 @@ function mount(root) {
     }
     const rest = flat.slice(top.length);
     const fams = rest.filter((m) => m.model_group === 'family');
-    const derivs = rest.filter((m) => m.model_group === 'derivative');
+    const related = rest.filter((m) => m.model_group === 'derivative');
     const other = rest.filter((m) => m.model_group === 'other');
 
     searchView.innerHTML = String(html`
@@ -307,7 +312,7 @@ function mount(root) {
       ${flat.length ? html`
         ${group('Top matches', top)}
         ${group('Model families', fams)}
-        ${group('Derivatives', derivs)}
+        ${group('Related models', related)}
         ${group('Other models', other)}` : ''}
       ${loading ? loadingLine(flat.length ? 'Loading more…' : 'Searching…') : ''}
       ${!loading && !lastError && !state.done && flat.length ? html`<button type="button" class="btn" data-more-search>Load more results</button>` : ''}`);
@@ -318,7 +323,7 @@ function mount(root) {
   function reset() {
     setQuery('');
     search.value = '';
-    $('#format-filter', root).value = '';
+    formatFilter.value = '';
     $('#evidence-filter', root).value = '';
     loadPage({ reset: true });
   }

@@ -58,9 +58,9 @@ export async function render() {
       <section id="coverage">
         <h2>What's listed</h2>
         <p>The registry scans Hugging Face and keeps the result current, with a full scan and incremental updates in between. Right now it counts <span id="meth-stats">…</span></p>
-        <p>The catalog lists language and vision-language base models. Trending shows recent base models from selected publishers using Hub rankings refreshed every six hours. Only repositories created in the past 60 days with a published fingerprint qualify.</p>
-        <p>Search covers the full registry, including adapters, fine-tunes, merges and quantizations. Open a model to explore its tree by category. Parent links come from the uploader’s model card or Hub tags.</p>
-        <p>The parent link is only <em>declared</em>, in the uploader's model card or Hub tags: the registry shows it, but nothing yet checks that the weights really came from that parent.</p>
+        <p>The catalog includes language and vision-language models, including instruct and reasoning releases from the same publisher. Trending highlights recent releases from selected publishers. Rankings refresh every six hours and include only models added to the Hub in the last 60 days with a published fingerprint.</p>
+        <p>Search covers the full registry, including community fine-tunes, adapters, merges and quantizations. Open a model to explore its model tree.</p>
+        <p>“Based on” shows sources reported in model cards and Hub tags. The catalog checks whether those links lead to another publisher. Missing links can make a community model look like an original release. The registry cannot verify how a model was trained.</p>
         <p>Each model also keeps a <strong>history</strong>: every time the registry observed a new commit, a rename, a delisting or a rollback, newest first.</p>
       </section>
 
@@ -129,7 +129,7 @@ export async function render() {
         host.textContent = '…';
         try {
           const st = await getStatus({ signal: ctrl.signal });
-          host.innerHTML = String(html`${formatKnown(st.families)} model families and ${formatKnown(st.derivatives)} derivatives, with ${formatKnown(st.covered_files)} covered files${st.last_full_scan_at ? html`. The last full scan finished on ${formatDate(st.last_full_scan_at)}` : ''}.`);
+          host.innerHTML = String(html`${formatKnown(st.families)} model families and ${formatKnown(st.derivatives)} related models, with ${formatKnown(st.covered_files)} covered files${st.last_full_scan_at ? html`. The last full scan finished on ${formatDate(st.last_full_scan_at)}` : ''}.`);
         } catch (err) {
           if (!isAbort(err)) host.innerHTML = String(inlineError(err, 'meth-stats', 'Couldn’t load the current counts'));
         }

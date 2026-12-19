@@ -93,7 +93,7 @@ export async function render() {
           host.innerHTML = String(html`
             <p class="home-stats">
               <span><strong>${formatKnown(st.families)}</strong> model families</span>
-              <span><strong>${formatKnown(st.derivatives)}</strong> derivatives</span>
+              <span><strong>${formatKnown(st.derivatives)}</strong> related models</span>
               <span><strong>${formatKnown(st.covered_files)}</strong> files fingerprinted</span>
             </p>
             ${st.counted_at ? html`<p class="small muted">Counted ${formatDate(st.counted_at)}.</p>` : ''}`);

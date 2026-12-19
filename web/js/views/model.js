@@ -70,14 +70,14 @@ export async function render({ params: [repoId] }) {
   const view = html`
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="#models">${icon('back', 15)}Models</a>
-      <span aria-hidden="true">/</span><span>${model.variant_of ? 'Official variant' : RELATION[model.kind] || modelOwner(model)}</span>
+      <span aria-hidden="true">/</span><span>${modelOwner(model)}</span>
     </nav>
 
     <header class="record-head">
       <div class="record-title">
         <h1 tabindex="-1">${name}</h1>
-        <p>${external(hf, model.path)}${kindBadge(model)}${evidenceBadge(model)}</p>
-        ${parents.length ? html`<p class="record-parent">${RELATION[parents[0].relation] || 'Derived'} of ${parents[0].parent_path}${parentCount > 1 ? ` and ${plural(parentCount - 1, 'other model')}` : ''} <span class="muted">· declared by the uploader</span></p>` : ''}
+        <p>${external(hf, model.path)}${model.kind === 'base' ? '' : kindBadge(model)}${evidenceBadge(model)}</p>
+        ${parents.length ? html`<p class="record-parent">Based on ${parents[0].parent_path}${parentCount > 1 ? ` and ${plural(parentCount - 1, 'other model')}` : ''} <span class="muted">· declared by the uploader</span></p>` : ''}
         ${model.model_group === 'other' ? html`<p class="record-parent muted">Not a language or vision-language family, so it isn’t in the browsable list. It’s listed so its files can be verified.</p>` : ''}
       </div>
       ${hasRelease
@@ -108,7 +108,7 @@ export async function render({ params: [repoId] }) {
         <section class="panel" id="model-tree" aria-labelledby="tree-title">
           <div class="panel-head">
             <h2 id="tree-title">Model tree for ${name}</h2>
-            <span class="muted small">Direct children, as declared by uploaders</span>
+            <span class="muted small">Models based on this release, as reported by uploaders</span>
           </div>
           <div id="hf-tree-host">${loadingLine('Loading the model tree…')}</div>
         </section>
@@ -163,7 +163,7 @@ export async function render({ params: [repoId] }) {
 
         ${parents.length ? html`
         <section class="panel">
-          <h2 class="panel-title">Declared parents</h2>
+          <h2 class="panel-title">Based on</h2>
           <ul class="parents">${parents.map((p, i) => html`
             <li>
               <span class="kind">${RELATION[p.relation] || p.relation}</span>
@@ -171,7 +171,7 @@ export async function render({ params: [repoId] }) {
               <span class="muted small">from the ${SOURCE[p.source] || p.source}</span>
               <span class="small" data-parent-out="${i}"></span>
             </li>`)}</ul>
-          <p class="small muted">Parent links are claims made by the uploader. They are not checked.</p>
+          <p class="small muted">The uploader reported these sources. The registry hasn’t verified the relationship.</p>
         </section>` : ''}
 
         <section class="panel">
@@ -214,7 +214,7 @@ function facts(model, release) {
   const commit = release?.commit || model.head_sha;
   const rows = [
     ['Publisher', modelOwner(model)],
-    ['Kind', RELATION[model.kind] || model.kind],
+    ['Model type', RELATION[model.kind] || model.kind],
     ['Format', FORMAT_LABEL[model.format] || model.format || '—'],
     ...(model.pipeline_tag ? [['Task', model.pipeline_tag]] : []),
     ['Repository', external(hf, model.path)],
@@ -418,7 +418,7 @@ function mount(root, model) {
     if (treeError) { host.innerHTML = String(inlineError(treeError, 'tree', 'Couldn’t load the model tree')); return; }
     if (!counts) return;
     const total = CATEGORIES.reduce((n, c) => n + (counts[c] || 0), 0);
-    if (!total) { host.innerHTML = String(html`<p class="small muted">Nothing in the registry declares ${modelName(model)} as its parent.</p>`); return; }
+    if (!total) { host.innerHTML = String(html`<p class="small muted">No other models in the registry list ${modelName(model)} as a source.</p>`); return; }
     host.innerHTML = String(html`<ul class="hf-tree full">${CATEGORIES.map((c) => {
       const n = counts[c] || 0;
       const s = cat(c);
@@ -455,7 +455,7 @@ function mount(root, model) {
       out.innerHTML = String(html`Not in the registry · ${external(`https://huggingface.co/${p.parent_path}`, 'Hugging Face')}`);
     } catch (err) {
       if (isAbort(err)) return;
-      out.innerHTML = String(inlineError(err, `parent:${i}`, 'Couldn’t look up this parent'));
+      out.innerHTML = String(inlineError(err, `parent:${i}`, 'Couldn’t look up this source model'));
     }
   }
 

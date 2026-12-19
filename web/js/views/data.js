@@ -4,8 +4,8 @@ import { $, html, icon, formatDate, formatKnown, copyButton, download, inlineErr
 const ENDPOINTS = [
   ['/status', 'Scan mode, last full scan and registry counts'],
   ['/models', 'Browse and search (q, path, kind, format, evidence, sort, limit, cursor)'],
-  ['/models/{repo_id}', 'One model with its declared parents and paginated history'],
-  ['/models/{repo_id}/tree', 'Direct children with counts (kind, format, limit, cursor)'],
+  ['/models/{repo_id}', 'One model with its declared sources and paginated history'],
+  ['/models/{repo_id}/tree', 'Related models with counts (kind, format, limit, cursor)'],
   ['/releases/{release_id}', 'A pinned release: commit, coverage and every covered file'],
   ['/releases/{release_id}/evidence', 'The release’s manifest.json; its SHA-256 is the fingerprint'],
   ['/digests/prefix/{5 hex}', 'Private lookup: every hash sharing a 20-bit prefix, matched on your side'],
@@ -97,7 +97,7 @@ curl ${API_URL}/digests/prefix/6cd8e`;
             <div><dt>Last full scan</dt><dd>${st.last_full_scan_at ? formatDate(st.last_full_scan_at) : 'unavailable'}</dd></div>
             <div><dt>Counted</dt><dd>${st.counted_at ? formatDate(st.counted_at) : 'unavailable'}</dd></div>
             <div><dt>Model families</dt><dd>${formatKnown(st.families)}</dd></div>
-            <div><dt>Derivatives</dt><dd>${formatKnown(st.derivatives)}</dd></div>
+            <div><dt>Related models</dt><dd>${formatKnown(st.derivatives)}</dd></div>
             <div><dt>Covered files</dt><dd>${formatKnown(st.covered_files)}</dd></div>
             <div><dt>Signed releases</dt><dd>${formatKnown(st.signed_releases)}</dd></div>
             <div><dt>Source</dt><dd>Hugging Face</dd></div>

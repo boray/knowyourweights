@@ -93,7 +93,7 @@ export const evidenceBadge = (m, opts) => trustBadge(omsProof(m) ? 'signed' : m.
 
 /** Kinds as the API names them. */
 export const RELATION = {
-  base: 'Base model', adapter: 'Adapter', finetune: 'Fine-tune', merge: 'Merge', quantized: 'Quantization', unknown: 'Unclassified',
+  base: 'Model', adapter: 'Adapter', finetune: 'Fine-tune', merge: 'Merge', quantized: 'Quantization', unknown: 'Unclassified',
 };
 
 export const FORMATS = ['safetensors', 'gguf', 'onnx', 'mixed', 'unknown'];
@@ -101,7 +101,7 @@ export const FORMAT_LABEL = { safetensors: 'Safetensors', gguf: 'GGUF', onnx: 'O
 
 /** What a model is: its quantization format, or the kind of model. */
 export const kindBadge = (m) => (m.kind === 'quantized'
-  ? html`<span class="kind kind-quant" title="Quantization">${FORMAT_LABEL[m.format] || 'Quantized'}</span>`
+  ? html`<span class="kind kind-quant" title="Quantization">${FORMAT_LABEL[m.format] || 'Quantization'}</span>`
   : html`<span class="kind">${RELATION[m.kind] || 'Model'}</span>`);
 
 /** Tree relations, in display order. */
@@ -110,8 +110,8 @@ export const CATEGORY = {
   adapter: { label: 'Adapters', one: 'adapter', many: 'adapters' },
   finetune: { label: 'Fine-tunes', one: 'fine-tune', many: 'fine-tunes' },
   merge: { label: 'Merges', one: 'merge', many: 'merges' },
-  quantized: { label: 'Quantizations', one: 'quant', many: 'quants' },
-  unknown: { label: 'Unclassified', one: 'unclassified child', many: 'unclassified children' },
+  quantized: { label: 'Quantizations', one: 'quantization', many: 'quantizations' },
+  unknown: { label: 'Unclassified', one: 'unclassified model', many: 'unclassified models' },
 };
 
 /** Hugging Face's own page listing a model's children in one category (a plain link). */
