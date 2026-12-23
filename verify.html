@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verify · knowyourweights</title>
+    <meta name="description" content="Check that the model on your computer is the one that was published. Checked on your device, never uploaded." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0B0B0C" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:title" content="knowyourweights" />
+    <meta property="og:description" content="Verifiable open weights. Run models you can verify." />
+    <meta property="og:image" content="/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" src="/src/pages/verify.ts"></script>
+  </head>
+  <body data-v="c">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./" aria-label="knowyourweights home">
+          <span class="lockup">
+            <picture class="mark">
+              <source srcset="/brand/kyw-mark-on-light.svg" media="(prefers-color-scheme: light)" />
+              <img src="/brand/kyw-mark-on-dark.svg" alt="" width="28" height="18" />
+            </picture>
+            <picture class="wordmark">
+              <source srcset="/brand/kyw-wordmark-on-light.svg" media="(prefers-color-scheme: light)" />
+              <img src="/brand/kyw-wordmark-on-dark.svg" alt="" width="148" height="18" />
+            </picture>
+          </span>
+          <picture class="k">
+            <source srcset="/brand/kyw-k-on-light.svg" media="(prefers-color-scheme: light)" />
+            <img src="/brand/kyw-k-on-dark.svg" alt="" />
+          </picture>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="./verify.html" aria-current="page">Verify</a>
+          <a href="./models.html">Models</a>
+          <a href="./tools.html">Tools</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="hero">
+        <div class="intro">
+          <p class="eyebrow">Verify</p>
+          <h1>Is your model the one that was published?</h1>
+          <p class="lede">
+            Find out by comparing your copy with the publisher's signature, or with the files on Hugging Face.
+          </p>
+          <div class="where" id="where">
+            <p class="where-q">Where is your model?</p>
+            <div class="where-tabs" role="tablist" aria-label="Where is your model?">
+              <button type="button" role="tab" id="t0" aria-controls="p0" aria-selected="true">LM Studio</button>
+              <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="false">Ollama</button>
+              <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false">Hugging Face</button>
+              <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false">Server</button>
+            </div>
+            <div role="tabpanel" id="p0" aria-labelledby="t0"><p><strong>Mac:</strong> in Finder, choose Go, then Go to Folder, and paste <code>~/.lmstudio/models</code>.<br><strong>Windows:</strong> press Windows+R and enter <code>%USERPROFILE%\.lmstudio\models</code>.<br><strong>Linux:</strong> <code>~/.lmstudio/models</code></p><p>Each uploader has a folder. Open it and drag the folder with the model's name into the box.</p></div>
+            <div role="tabpanel" id="p1" aria-labelledby="t1" hidden><p><strong>Mac:</strong> in Finder, choose Go, then Go to Folder, and paste <code>~/.ollama</code>.<br><strong>Windows:</strong> press Windows+R and enter <code>%USERPROFILE%\.ollama</code>.<br><strong>Linux:</strong> <code>/usr/share/ollama/.ollama</code></p><p>Drag the <code>models</code> folder into the box. We list the models in it by name.</p></div>
+            <div role="tabpanel" id="p2" aria-labelledby="t2" hidden><p>Models downloaded with Hugging Face tools are in <code>~/.cache/huggingface/hub</code>, one folder per model.</p><p>Downloaded from the website? Look in your Downloads folder.</p></div>
+            <div role="tabpanel" id="p3" aria-labelledby="t3" hidden><p>Run the check on the server with the <a href="./tools.html">kyw command-line tool</a>. It takes a folder or a single file.</p><pre><code><span class="prompt">$ </span>cargo install kyw
+<span class="prompt">$ </span>kyw verify ./my-model</code></pre></div>
+          </div>
+        </div>
+
+        <section aria-label="Verifier">
+          <div class="on-phone">
+            <p><strong>Open this page on the computer that has your model.</strong> The check runs on that computer, so the model has to be there.</p>
+            <button type="button" class="btn" data-copy="https://knowyourweights.com/verify.html">Copy link</button>
+          </div>
+          <div id="drop" class="drop">
+            <div>
+              <p class="drop-title">Drop your model here</p>
+              <p class="drop-hint">A model folder, or a single .gguf, .safetensors or .onnx file.</p>
+              <div class="drop-actions">
+                <label class="btn">
+                  Choose folder
+                  <input id="pick-folder" class="visually-hidden" type="file" webkitdirectory multiple />
+                </label>
+                <label class="btn">
+                  Choose files
+                  <input id="pick-files" class="visually-hidden" type="file" multiple accept=".safetensors,.gguf,.onnx" />
+                </label>
+              </div>
+            </div>
+          </div>
+          <p id="privacy" class="privacy">The check runs on your device. Your model is never uploaded.</p>
+        </section>
+      </div>
+
+      <div id="selection" class="panel" hidden aria-live="polite"></div>
+
+      <div class="doc" id="methodology">
+        <section>
+          <h2>What the results mean</h2>
+          <dl class="defs">
+            <div>
+              <dt><span class="status signed">Signed by the publisher</span></dt>
+              <dd>
+                <p>The publisher signed this release, and your files are the ones they signed.</p>
+              </dd>
+            </div>
+            <div>
+              <dt><span class="status tracked">Matches Hugging Face</span></dt>
+              <dd>
+                <p>
+                  Your files are the same as the ones uploaded to Hugging Face. The uploader hasn't signed them. This is
+                  the most common result.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt><span class="status mismatch">Doesn't match</span></dt>
+              <dd>
+                <p>
+                  At least one file is different from the release. This usually means an incomplete download or a
+                  different version.
+                </p>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section>
+          <h2>Good to know</h2>
+          <ul>
+            <li>A match means your files are identical to the published ones. It doesn't assess whether the model is safe.</li>
+            <li>A quantized copy is compared with the copy its uploader published, not with the original model. <a href="./models.html">Our models</a> come with proof of how they were quantized.</li>
+            <li>
+              Only the model's weight files are checked. Separate settings files, such as the tokenizer, configuration and
+              chat template, are not, and they can change how a model behaves.
+            </li>
+          </ul>
+        </section>
+        <section>
+          <h2>Technical details</h2>
+          <details class="more">
+            <summary>How signatures, records and fingerprints work</summary>
+          <dl class="defs">
+            <div>
+              <dt>Signatures</dt>
+              <dd>
+                <p>
+                  Signed releases use <a href="https://github.com/sigstore/model-transparency">OpenSSF Model Signing</a>. The
+                  signature covers a list of files with their SHA-256 hashes. We check that the certificate chains to
+                  Sigstore's Fulcio authority, that the identity and issuer are the publisher's, and that the signature is
+                  in the Rekor transparency log.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt>Hugging Face records</dt>
+              <dd><p>SHA-256 hashes reported by Hugging Face for one pinned commit. They rely on Hugging Face and the uploading account.</p></dd>
+            </div>
+            <div>
+              <dt>Files covered</dt>
+              <dd>
+                <p>
+                  Full releases: every top-level <code>.safetensors</code> file. Quantized releases: every
+                  <code>.gguf</code>, <code>.safetensors</code> and <code>.onnx</code> file, at any depth.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt>Release fingerprint</dt>
+              <dd>
+                <p>
+                  The SHA-256 of the release's <code>manifest.json</code> (schema <code>tracked-v1</code>), which lists the
+                  repository, the commit, and each file's path, size and hash.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt>Without this site</dt>
+              <dd>
+                <p>
+                  Every release has a <code>SHA256SUMS</code> file. Run <code>sha256sum -c SHA256SUMS</code>, or use the
+                  <a href="./tools.html">kyw command-line tool</a>.
+                </p>
+              </dd>
+            </div>
+          </dl>
+          </details>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>knowyourweights · Trust, but verify.</span>
+        <span>Open weights, open verification.</span>
+      </div>
+    </footer>
+  </body>
+</html>

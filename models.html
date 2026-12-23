@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Models · knowyourweights</title>
+    <meta name="description" content="Quantized builds of popular open-weight models, made inside a trusted execution environment and attested." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0B0B0C" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:title" content="knowyourweights" />
+    <meta property="og:description" content="Verifiable open weights. Run models you can verify." />
+    <meta property="og:image" content="/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" src="/src/pages/models.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./" aria-label="knowyourweights home">
+          <span class="lockup">
+            <picture class="mark">
+              <source srcset="/brand/kyw-mark-on-light.svg" media="(prefers-color-scheme: light)" />
+              <img src="/brand/kyw-mark-on-dark.svg" alt="" width="28" height="18" />
+            </picture>
+            <picture class="wordmark">
+              <source srcset="/brand/kyw-wordmark-on-light.svg" media="(prefers-color-scheme: light)" />
+              <img src="/brand/kyw-wordmark-on-dark.svg" alt="" width="148" height="18" />
+            </picture>
+          </span>
+          <picture class="k">
+            <source srcset="/brand/kyw-k-on-light.svg" media="(prefers-color-scheme: light)" />
+            <img src="/brand/kyw-k-on-dark.svg" alt="" />
+          </picture>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="./verify.html">Verify</a>
+          <a href="./models.html" aria-current="page">Models</a>
+          <a href="./tools.html">Tools</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="intro">
+        <p class="eyebrow">Models</p>
+        <h1>Quantizations you can verify.</h1>
+        <p class="lede">
+          Quantized builds of popular open-weight models, made inside a trusted execution environment. Each build comes
+          with proof of which weights went in, which code ran, and which files came out.
+        </p>
+      </div>
+
+      <section aria-labelledby="builds-heading">
+        <h2 id="builds-heading" class="visually-hidden">Builds</h2>
+        <p class="note">Preview. No build has been attested yet; the list shows the builds we plan to make first.</p>
+        <div class="table-wrap">
+          <table id="builds">
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Quantization</th>
+                <th scope="col">Output</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p id="builds-count" class="privacy"></p>
+      </section>
+
+      <div class="doc" id="methodology">
+        <section>
+          <h2>Why this exists</h2>
+          <p>
+            Most people don't run the weights a lab released. They run a quantized copy that someone else made. A hash
+            can tell you that a quantized file is the one that was uploaded, but not what it was made from or how.
+            Anyone can take a base model, alter it, quantize it and publish it under the original name.
+          </p>
+          <p>
+            These builds close that gap. The quantization runs where nobody, including us, can interfere with it, and
+            the hardware signs a record of what happened.
+          </p>
+        </section>
+
+        <section>
+          <h2>How a build is made</h2>
+          <div class="item">
+            <h3>1. Pin the inputs</h3>
+            <p>
+              The base release is fixed to one commit. Its weights are checked before anything runs, the same way the
+              <a href="./verify.html">Verify</a> page checks yours: against the publisher's OMS signature when there is one,
+              otherwise against the hashes Hugging Face reports.
+            </p>
+          </div>
+          <div class="item">
+            <h3>2. Run inside a TEE</h3>
+            <p>
+              Quantization runs in a confidential virtual machine (Intel TDX or AMD SEV-SNP), with the GPU in
+              confidential computing mode. The hardware measures the machine image at launch, including the
+              quantization tool and its exact version. The host operator can't read or change the machine's memory
+              while it runs.
+            </p>
+          </div>
+          <div class="item">
+            <h3>3. Bind inputs, code and outputs</h3>
+            <p>
+              When the build finishes, the TEE issues an attestation report signed with a key that chains to the chip
+              vendor. The report carries the launch measurement and one hash that covers three things: the input
+              release fingerprint, the recipe (tool, version and every parameter), and the output release fingerprint.
+            </p>
+          </div>
+          <div class="item">
+            <h3>4. Publish everything</h3>
+            <p>
+              The output files, their <code>manifest.json</code> and <code>SHA256SUMS</code>, the recipe, and the
+              attestation report are published together. Nothing in the chain depends on trusting this website.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>What you can check</h2>
+          <ul>
+            <li>The attestation report is signed by genuine TEE hardware: its certificate chain ends at the chip vendor's root.</li>
+            <li>The launch measurement equals the published measurement of the build image.</li>
+            <li>The input fingerprint is the base release's fingerprint, so the build started from the real model.</li>
+            <li>Your quantized files match the output fingerprint. Drop them on the <a href="./verify.html">Verify</a> page.</li>
+          </ul>
+          <p>
+            <code>kyw attest verify</code> runs all four checks on your machine. See <a href="./tools.html">Tools</a>.
+          </p>
+        </section>
+
+        <section>
+          <h2>Status</h2>
+          <dl class="defs">
+            <div>
+              <dt><span class="status signed">Attested</span></dt>
+              <dd>Built, attested and published. Every check above passes.</dd>
+            </div>
+            <div>
+              <dt><span class="status tracked">Building</span></dt>
+              <dd>The build is running or waiting for its attestation to be published.</dd>
+            </div>
+            <div>
+              <dt><span class="status neutral">Planned</span></dt>
+              <dd>Queued. Nothing has been published for it yet.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section>
+          <h2>Limits</h2>
+          <ul>
+            <li>
+              Trust moves to the hardware vendors and their attestation services. TEEs have had vulnerabilities before,
+              and a broken TEE can produce a valid-looking report.
+            </li>
+            <li>
+              A measurement only means something if you can see what was measured. The build image has to be open
+              source and reproducible, so anyone can rebuild it and get the same measurement.
+            </li>
+            <li>
+              Attestation proves which code ran on which inputs. It says nothing about the quality of the result.
+              Accuracy is a separate question; the published recipe lets anyone reproduce and evaluate the build.
+            </li>
+            <li>Everything on the <a href="./verify.html#methodology">Verify</a> page about what a match does not tell you applies here too.</li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>knowyourweights · Trust, but verify.</span>
+        <span>Open weights, open verification.</span>
+      </div>
+    </footer>
+  </body>
+</html>

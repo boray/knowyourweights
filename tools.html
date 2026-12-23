@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tools · knowyourweights</title>
+    <meta name="description" content="kyw, the command-line verifier for open model weights." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0B0B0C" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:title" content="knowyourweights" />
+    <meta property="og:description" content="Verifiable open weights. Run models you can verify." />
+    <meta property="og:image" content="/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="module" src="/src/pages/tools.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="./" aria-label="knowyourweights home">
+          <span class="lockup">
+            <picture class="mark">
+              <source srcset="/brand/kyw-mark-on-light.svg" media="(prefers-color-scheme: light)" />
+              <img src="/brand/kyw-mark-on-dark.svg" alt="" width="28" height="18" />
+            </picture>
+            <picture class="wordmark">
+              <source srcset="/brand/kyw-wordmark-on-light.svg" media="(prefers-color-scheme: light)" />
+              <img src="/brand/kyw-wordmark-on-dark.svg" alt="" width="148" height="18" />
+            </picture>
+          </span>
+          <picture class="k">
+            <source srcset="/brand/kyw-k-on-light.svg" media="(prefers-color-scheme: light)" />
+            <img src="/brand/kyw-k-on-dark.svg" alt="" />
+          </picture>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="./verify.html">Verify</a>
+          <a href="./models.html">Models</a>
+          <a href="./tools.html" aria-current="page">Tools</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="intro">
+        <p class="eyebrow">Tools</p>
+        <h1>kyw, on your machine.</h1>
+        <p class="lede">
+          The command-line verifier. It runs the same checks as this site, in your terminal or in CI, and works
+          offline against a release you've saved.
+        </p>
+      </div>
+
+      <p class="note">Preview. kyw is not released yet. The commands below are the planned interface and may change.</p>
+
+      <div class="doc doc-first">
+        <section>
+          <h2>Install</h2>
+          <pre><code><span class="prompt">$ </span>cargo install kyw</code></pre>
+          <p class="muted">Prebuilt binaries for Linux, macOS and Windows will be attached to each release, with their own signatures.</p>
+        </section>
+
+        <section>
+          <h2>Quick start</h2>
+          <p>Point <code>kyw verify</code> at a model folder or a single weight file.</p>
+          <pre><code><span class="prompt">$ </span>kyw verify ./granite-4.0-1b
+<span class="out">Hashing 1 weight file (3.3 GB)
+  model.safetensors                     match
+
+OMS signed   ibm-granite/granite-4.0-1b
+             signed by  Granite-verify@ibm.com
+             issuer     https://sigstore.verify.ibm.com/oauth2</span></code></pre>
+          <p>
+            The result is one of <strong>OMS signed</strong>, <strong>matches Hugging Face</strong> or
+            <strong>no match</strong>, with the same meaning as on the <a href="./verify.html#methodology">Verify</a> page.
+          </p>
+        </section>
+
+        <section>
+          <h2>Commands</h2>
+
+          <div class="item">
+            <h3><code>kyw verify &lt;path&gt;</code></h3>
+            <p>Hash the weight files under a path, find the release they belong to, and check them against it.</p>
+            <dl class="defs">
+              <div><dt>--repo &lt;owner/name&gt;</dt><dd>Check against this release instead of looking it up by hash.</dd></div>
+              <div><dt>--commit &lt;sha&gt;</dt><dd>Pin the release to a commit. Defaults to the latest one in the registry.</dd></div>
+              <div><dt>--manifest &lt;file&gt;</dt><dd>Check against a saved <code>manifest.json</code>. No network needed.</dd></div>
+              <div><dt>--require &lt;level&gt;</dt><dd><code>signed</code> or <code>match</code>. Exit non-zero unless the result is at least this strong.</dd></div>
+              <div><dt>--json</dt><dd>Print the full result as JSON.</dd></div>
+            </dl>
+          </div>
+
+          <div class="item">
+            <h3><code>kyw hash &lt;path&gt;</code></h3>
+            <p>
+              Print the SHA-256 of every covered weight file, in <code>sha256sum</code> format. Nothing is looked up.
+            </p>
+          </div>
+
+          <div class="item">
+            <h3><code>kyw manifest &lt;path&gt; --repo &lt;owner/name&gt; --commit &lt;sha&gt;</code></h3>
+            <p>
+              Write a <code>tracked-v1</code> <code>manifest.json</code> for a local copy and print its release
+              fingerprint. Use it to compare two copies without the registry.
+            </p>
+          </div>
+
+          <div class="item">
+            <h3><code>kyw attest verify &lt;owner/name&gt;</code></h3>
+            <p>
+              Verify a quantized build from the <a href="./models.html">Models</a> page: the attestation report's
+              certificate chain, the launch measurement, the input fingerprint and the output fingerprint. Add a path
+              to also check your local files against the output.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>Exit codes</h2>
+          <dl class="defs">
+            <div><dt>0</dt><dd>Verified: signed, or matched (and meets <code>--require</code> if given).</dd></div>
+            <div><dt>1</dt><dd>No match, or the result is weaker than <code>--require</code>.</dd></div>
+            <div><dt>2</dt><dd>Could not check: bad arguments, unreadable files, or the registry was unreachable.</dd></div>
+          </dl>
+        </section>
+
+        <section>
+          <h2>In CI</h2>
+          <p>Fail a pipeline if the weights it is about to ship aren't signed by their publisher.</p>
+          <pre><code><span class="prompt">$ </span>kyw verify ./weights --repo ibm-granite/granite-4.0-1b --require signed</code></pre>
+        </section>
+
+        <section>
+          <h2>Without kyw</h2>
+          <p>You don't need our tools to check our work. Every release has a <code>SHA256SUMS</code> file.</p>
+          <pre><code><span class="prompt">$ </span>cd granite-4.0-1b
+<span class="prompt">$ </span>sha256sum -c SHA256SUMS
+<span class="out">model.safetensors: OK</span></code></pre>
+          <p>
+            Signed releases can be checked with the OpenSSF
+            <a href="https://github.com/sigstore/model-transparency">model_signing</a> tool directly, using the
+            identity and issuer shown on the release.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>knowyourweights · Trust, but verify.</span>
+        <span>Open weights, open verification.</span>
+      </div>
+    </footer>
+  </body>
+</html>
