@@ -9,7 +9,8 @@ export default defineConfig({
       input: {
         home: resolve(import.meta.dirname, "index.html"),
         verify: resolve(import.meta.dirname, "verify.html"),
-        models: resolve(import.meta.dirname, "models.html"),
+        // Hidden for now: without this entry the page is not built or served. Its links in the HTML files are commented out too.
+        // models: resolve(import.meta.dirname, "models.html"),
         tools: resolve(import.meta.dirname, "tools.html"),
       },
     },

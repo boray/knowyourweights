@@ -12,7 +12,7 @@ npm run build    # type-checks, then writes dist/
 |---|---|---|
 | Home (story) | `index.html` | `src/pages/home.ts` |
 | Verify | `verify.html` | `src/pages/verify.ts` |
-| Models | `models.html` | `src/pages/models.ts` (data in `src/data/models.ts`) |
+| Models | `models.html` | `src/pages/models.ts` (data in `src/data/models.ts`). Hidden: commented out in `vite.config.ts` and in the links to it |
 | Tools | `tools.html` | `src/pages/tools.ts` |
 
 ## Verify
