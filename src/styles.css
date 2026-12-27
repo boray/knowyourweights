@@ -1166,3 +1166,8 @@ sup a {
     align-items: start;
   }
 }
+
+/* Home: the three results */
+.results{margin:2.5rem 0}
+@media (min-width:36.01rem){.results>div{grid-template-columns:14rem 1fr}}
+.story-hero .cta{margin-top:2rem}

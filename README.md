@@ -11,9 +11,9 @@ npm run build    # type-checks, then writes dist/
 | Page | HTML | Script |
 |---|---|---|
 | Home (story) | `index.html` | `src/pages/home.ts` |
-| Verify | `verify.html` | `src/pages/verify.ts` |
+| Verify | `verify.html` | `src/pages/verify.ts`. Hidden: commented out in `vite.config.ts` and in the links to it |
 | Models | `models.html` | `src/pages/models.ts` (data in `src/data/models.ts`). Hidden: commented out in `vite.config.ts` and in the links to it |
-| Tools | `tools.html` | `src/pages/tools.ts` |
+| Tools | `tools.html` | `src/pages/tools.ts`. Hidden in the same way |
 
 ## Verify
 - `src/verify/collect.ts`: drop and file-picker handling, recursive folder walk, weight-file filter (`.safetensors`, `.gguf`, `.onnx`).

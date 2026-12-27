@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>knowyourweights · Verifiable open weights</title>
-    <meta name="description" content="Open-weight models pass through many hands before they reach you. knowyourweights is building the verifiability layer: a provenance index of who signs and who doesn't, and quantizations made verifiably in TEEs." />
+    <meta name="description" content="Open-weight models are copied and converted on their way to you, and the name proves nothing. knowyourweights is a team working to make open weights verifiable." />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0B0B0C" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -37,11 +37,13 @@
             <img src="/brand/kyw-k-on-dark.svg" alt="" />
           </picture>
         </a>
+        <!-- Menu hidden while the homepage is the only page. When a page comes back, keep only its link.
         <nav class="site-nav" aria-label="Main">
           <a href="./verify.html">Verify</a>
-          <!-- Models page hidden: <a href="./models.html">Models</a> -->
+          <a href="./models.html">Models</a>
           <a href="./tools.html">Tools</a>
         </nav>
+        -->
       </div>
     </header>
 
@@ -49,49 +51,25 @@
       <header class="wrap story-hero">
         <h1>The name says it's the same model. Nothing proves it.</h1>
         <p class="lede">
-          The model on your machine probably isn't the file the lab released. Someone shrank it to fit, recalculating
-          nearly every number in it. If anything else changed along the way, nothing in the file would tell you.
+          Open models are copied, converted and uploaded again on their way to you. If a file was changed or swapped
+          along the way, it can still load, under the same name. We're a team
+          working to make that path verifiable.
         </p>
+        <!-- Verify page hidden: <div class="cta"><a class="btn primary" href="./verify.html">Verify a model</a></div> -->
 
         <figure class="chain" aria-label="The path of a model's weights today">
           <ol>
             <li class="node"><strong>Publisher</strong><span>releases the weights</span></li>
             <li class="link open"><span>Rarely signed</span></li>
-            <li class="node"><strong>Hugging Face</strong><span>hosts the original</span></li>
-            <li class="link open"><span>Unproven input</span></li>
-            <li class="step"><strong>Quantizer</strong><small>shrinks the model</small><span>Unproven transformation</span></li>
-            <li class="link open"><span>Unproven output</span></li>
-            <li class="node"><strong>You</strong><span>run the smaller copy</span></li>
+            <li class="node"><strong>Hugging Face</strong><span>hosts them</span></li>
+            <li class="link open"><span>Anyone can re-upload</span></li>
+            <li class="step"><strong>Your copy</strong><small>has the familiar name</small><span>Unverified</span></li>
+            <li class="link open"><span>No proof</span></li>
+            <li class="node"><strong>You</strong><span>run it</span></li>
           </ol>
-          <figcaption>How a quantized model usually reaches you. Dashed red is where you take someone's word for it.</figcaption>
+          <figcaption>How a model usually reaches you. Dashed red is where you take someone's word for it.</figcaption>
         </figure>
       </header>
-
-      <section class="wrap chapter" aria-labelledby="ch-quant">
-        <div class="chapter-head">
-          <p class="eyebrow">The quantization</p>
-          <h2 id="ch-quant">Almost nobody runs the original.</h2>
-        </div>
-        <div class="chapter-body">
-          <p>
-            A model is its weights: files holding billions of numbers. The original is too large for most computers, so someone quantizes it, rounding almost every number until it fits. Often that someone is a stranger with a popular account.
-          </p>
-          <figure class="compare">
-            <dl>
-              <div><dt>The lab's original</dt><dd>0682c5f2 … 76575be5</dd></div>
-              <div class="no"><dt>An honest copy</dt><dd>bf5b6382 … 9b1b33ef <span>doesn't match</span></dd></div>
-              <div class="no"><dt>An altered copy</dt><dd>4aa00915 … 6f92a83b <span>doesn't match</span></dd></div>
-            </dl>
-            <figcaption>
-              Example fingerprints. Rounding changes a file's fingerprint either way, so it can't tell you which copy you
-              have.
-            </figcaption>
-          </figure>
-          <p>
-            A dishonest quantizer can change the weights directly, and the change disappears into the rounding. Researchers have also built models that behave normally at full size and turn malicious only once they are quantized.<sup><a href="#src-1" id="ref-1">1</a></sup>
-          </p>
-        </div>
-      </section>
 
       <section class="wrap chapter" aria-labelledby="ch-you">
         <div class="chapter-head">
@@ -105,60 +83,66 @@
           <p>
             An altered model doesn't have to be worse. It can behave perfectly until it meets a particular phrase,
             topic or date, and then do something else: write insecure code, steer an answer, quietly ignore an
-            instruction. Backdoors like this have been shown to survive standard safety training.<sup><a href="#src-2" id="ref-2">2</a></sup>
+            instruction. Backdoors like this have been shown to survive standard safety training.<sup><a href="#src-2" id="ref-2">1</a></sup>
           </p>
         </div>
       </section>
 
       <section class="wrap turn" aria-label="Summary">
-        <p>Unproven today. It doesn't have to be.</p>
+        <p>Unverified today. It doesn't have to be.</p>
       </section>
 
-      <section class="wrap chapter" aria-labelledby="ch-build">
+      <section class="wrap chapter" aria-labelledby="ch-what">
         <div class="chapter-head">
           <p class="eyebrow">What we do</p>
-          <h2 id="ch-build">We quantize models with proof.</h2>
+          <h2 id="ch-what">We're working to make open weights verifiable.</h2>
         </div>
         <div class="chapter-body">
           <p>
-            We quantize popular models inside a trusted execution environment (TEE): isolated hardware that signs a record of which weights went in, which code ran and which files came out.
+            Anyone can download an open model. It is much harder to show where the files came from. We're a team working
+            on that problem, so that anyone who runs a model can answer three questions.
           </p>
-          <p>
-            You can verify that record yourself, before you run the model. <!-- <a href="./models.html">See if yours is on the list</a>. -->
-          </p>
+          <dl class="defs results">
+            <div><dt>Who released it?</dt><dd>A signature from the publisher would show it. Almost no release has one.</dd></div>
+            <div><dt>Has it changed?</dt><dd>A copy can keep its name after its contents change.</dd></div>
+            <div><dt>How was it made?</dt><dd>Many copies have been converted or shrunk to fit smaller computers. Nothing in the file proves how.</dd></div>
+          </dl>
         </div>
       </section>
 
       <div class="wrap">
-        <figure class="chain" aria-label="The path of a model's weights with knowyourweights">
+        <figure class="chain" aria-label="The path of a model's weights we are working towards">
           <ol>
             <li class="node"><strong>Publisher</strong><span>releases the weights</span></li>
-            <li class="link recorded"><span>Signed or recorded</span></li>
-            <li class="node"><strong>Hugging Face</strong><span>hosts the original</span></li>
-            <li class="link verified"><span>Input verifiable</span></li>
-            <li class="step attested"><strong>TEE quantization</strong><small>runs in isolated hardware</small><span>Transformation attested</span></li>
-            <li class="link verified"><span>Output verifiable</span></li>
+            <li class="link verified"><span>Signed</span></li>
+            <li class="node"><strong>Hugging Face</strong><span>hosts them</span></li>
+            <li class="link verified"><span>Fingerprint recorded</span></li>
+            <li class="step attested"><strong>Your copy</strong><small>traced to the release</small><span>Verifiable</span></li>
+            <li class="link verified"><span>With proof</span></li>
             <li class="node"><strong>You</strong><span>verify, then run</span></li>
           </ol>
-          <figcaption>
-            The same path through our builds. Green you can verify yourself, from a signature or a hardware attestation.
-            Blue is what Hugging Face recorded.
-          </figcaption>
+          <figcaption>The path we're working towards. Green is what you could verify yourself.</figcaption>
         </figure>
       </div>
 
-      <section class="wrap chapter" aria-labelledby="ch-file">
+      <section class="wrap chapter" aria-labelledby="ch-how">
         <div class="chapter-head">
-          <p class="eyebrow">Your file</p>
-          <h2 id="ch-file">Check the one you already have.</h2>
+          <p class="eyebrow">How it works</p>
+          <h2 id="ch-how">Every file has a fingerprint.</h2>
         </div>
         <div class="chapter-body">
           <p>
-            Drop it on <a href="./verify.html">Verify</a>, or run the <a href="./tools.html">kyw CLI</a>. You'll see whether it matches a signed or recorded release. It runs on your device and nothing is uploaded.
+            A model is its weights: files holding billions of numbers. A fingerprint is a short code calculated from a
+            whole file. Change a single number and the fingerprint changes too.
           </p>
-          <p>
-            If it's someone else's quantized copy, a match means it is the file they uploaded, not that it is faithful to the original.
-          </p>
+          <figure class="compare">
+            <dl>
+              <div><dt>The published file</dt><dd>0682c5f2 … 76575be5</dd></div>
+              <div class="no"><dt>The same file</dt><dd>0682c5f2 … 76575be5 <span>matches</span></dd></div>
+              <div class="no"><dt>An altered file</dt><dd>4aa00915 … 6f92a83b <span>doesn't match</span></dd></div>
+            </dl>
+            <figcaption>Example fingerprints. Comparing them shows whether two files are the same.</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -186,17 +170,15 @@
 
       <section class="wrap chapter" aria-labelledby="ch-proof">
         <div class="chapter-head">
-          <p class="eyebrow">The proof</p>
+          <p class="eyebrow">Our focus</p>
           <h2 id="ch-proof">From the original release to your device.</h2>
         </div>
         <div class="chapter-body">
           <p>
-            Every model we quantize comes with proof of where it came from and how it was quantized. The proof covers the
-            model's path to you. It does not assess the safety of the original model.
+            We work on the path between the two: who released the files, whether they changed, and what was done to them
+            along the way. That does not assess the safety of the original model.
           </p>
-          <p>
-            Proofs are backed by secure hardware, with research underway into hardware-independent methods.
-          </p>
+          <p>We're also working on verifiable quantization.</p>
         </div>
       </section>
 
@@ -204,22 +186,19 @@
         <h2 id="ch-trust">Trust, but verify.</h2>
         <p>
           We are not asking to be a new authority. Every claim we make comes with something you can verify without us:
-          a signature, a fingerprint, or a proof signed by the hardware.
+          a signature or a fingerprint.
         </p>
+        <!-- Buttons hidden along with their pages.
         <div class="cta">
           <a class="btn primary" href="./verify.html">Verify a model</a>
-          <!-- <a class="btn" href="./models.html">See the models</a> -->
-          <a class="btn" href="./tools.html">Get the CLI</a>
+          <a class="btn" href="./models.html">See the models</a>
+          <a class="btn" href="./tools.html">See the tools</a>
         </div>
+        -->
       </section>
 
       <section class="wrap sources" aria-label="Sources">
         <ol>
-          <li id="src-1">
-            K. Egashira, M. Vero, R. Staab, J. He, M. Vechev.
-            <a href="https://arxiv.org/abs/2405.18137">Exploiting LLM Quantization</a>. NeurIPS 2024.
-            <a href="#ref-1" aria-label="Back to text">↩</a>
-          </li>
           <li id="src-2">
             E. Hubinger et al.
             <a href="https://arxiv.org/abs/2401.05566">Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training</a>. 2024.
