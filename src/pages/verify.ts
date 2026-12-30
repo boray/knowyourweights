@@ -3,7 +3,6 @@ import { $, esc, formatBytes, plural } from "../util";
 import { fromDataTransfer, fromFileList, type PickedFile, type Selection } from "../verify/files/collect";
 import { check } from "../verify/check";
 import type { CheckResult, FileCheck } from "../verify/result";
-import { demoResult, demoVerdict } from "../verify/demo";
 
 const drop = $("#drop");
 const panel = $("#selection");
@@ -77,7 +76,7 @@ async function runCheck(): Promise<void> {
       if (signal.aborted) return;
       setFoot(done === null ? "Looking up your files… This can take up to 30 seconds." : `Checking on this device… ${Math.floor(done * 100)}%`, done);
     });
-    if (!signal.aborted) renderResult(result, false);
+    if (!signal.aborted) renderResult(result);
   } catch (err) {
     if (signal.aborted) return;
     setChecking(false);
@@ -124,10 +123,19 @@ function modelRow(model: Selection, index: number): string {
   </li>`;
 }
 
+/** Why there is nothing to check. */
+function noWeights(selection: Selection): string {
+  return selection.root === null
+    ? `<p>There is no weight file here. Many models share files such as <code>tokenizer.json</code>, so we need the weights to tell which model this is. Choose the weight file together with these files, or choose the whole folder.</p>`
+    : `<p>We couldn't find a model in this folder. <a href="#where">See where your app keeps its models</a>. If it is one model from Hugging Face's cache, choose the whole <code>hub</code> folder, because newer tools keep large files outside the model's folder.</p>`;
+}
+
 function renderSelection(selection: Selection): void {
   if (selection.models) return renderModels(selection.models);
   const files = allFiles(selection);
   const empty = selection.weights.length === 0;
+  // A folder without a model can hold anything, but someone who picked single files should see them.
+  const listed = !empty || selection.root === null;
 
   panel.innerHTML = `
     <div class="panel-head">
@@ -138,14 +146,11 @@ function renderSelection(selection: Selection): void {
       </div>
     </div>
     <div class="panel-body">
-      ${
-        empty
-          ? `<p>We couldn't find a model in this folder. <a href="#where">See where your app keeps its models</a>. If it is one model from Hugging Face's cache, choose the whole <code>hub</code> folder, because newer tools keep large files outside the model's folder.</p>`
-          : `<ul class="files">${files.slice(0, LISTED).map(fileRow).join("")}</ul>`
-      }
+      ${empty ? noWeights(selection) : ""}
+      ${listed ? `<ul class="files">${files.slice(0, LISTED).map(fileRow).join("")}</ul>` : ""}
     </div>
     ${
-      !empty && files.length > LISTED
+      listed && files.length > LISTED
         ? `<div class="panel-foot">
             <details>
               <summary>${files.length - LISTED} more</summary>
@@ -268,7 +273,7 @@ function explain(result: CheckResult): { sentence: string; limit: string; next: 
   return { sentence: sentences.join(" "), limit: `${limit}${result.scanning ? ` ${SCANNING}` : ""}`, next: steps.join(" ") };
 }
 
-function renderResult(result: CheckResult, demo: boolean): void {
+function renderResult(result: CheckResult): void {
   const { label, cls } = LABEL[result.verdict];
   const matched = result.files.filter((f) => f.expected !== null && f.actual === f.expected).length;
   const { release } = result;
@@ -310,7 +315,7 @@ function renderResult(result: CheckResult, demo: boolean): void {
 
   panel.innerHTML = `
     <div class="panel-head">
-      <p class="panel-title">Result ${demo ? '<span class="demo-flag">Demo data</span>' : ""}</p>
+      <p class="panel-title">Result</p>
       <div class="panel-actions">
         <button type="button" class="btn" data-action="clear">Check another model</button>
       </div>
@@ -356,11 +361,6 @@ panel.addEventListener("click", (e) => {
   }
   if (action === "check") void runCheck();
 });
-
-/* ---------- Demo results for review: see demo.ts ---------- */
-
-const demo = demoVerdict(new URLSearchParams(location.search));
-if (demo) void demoResult(demo).then((r) => renderResult(r, true));
 
 /** Bring the panel into view when it opens below the fold. */
 function reveal(): void {

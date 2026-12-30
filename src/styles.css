@@ -639,15 +639,6 @@ td .sub {
   }
 }
 
-.demo-flag {
-  font: 500 0.6875rem/1 var(--kyw-font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  padding: 0.25rem 0.5rem;
-}
-
 [hidden] {
   display: none !important;
 }

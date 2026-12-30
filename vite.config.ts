@@ -31,6 +31,8 @@ export default defineConfig({
   // Local development uses a backend on this computer (see website-backend/README.md).
   server: { proxy: { "/v1": "http://127.0.0.1:8081" } },
   build: {
+    // The site's security policy allows only files, not data: URLs inside the CSS.
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         home: resolve(import.meta.dirname, "index.html"),

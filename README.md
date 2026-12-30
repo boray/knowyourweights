@@ -20,7 +20,6 @@ npm run build    # type-checks, then writes dist/
 - `src/verify/files/`: drop and file-picker handling, models in Ollama and Hugging Face folders, and hashing in a worker.
 - `src/verify/huggingface/`: the match with Hugging Face's hashes. `api.ts` sends the SHA-256 of every file to `POST https://api.knowyourweights.com/v1/verify` and gets back the release that has them all, or the closest one. No names or contents are sent. `match.ts` compares the files with that release. For local development, run `website-backend` on port 8081.
 - `src/verify/result.ts`: the result types.
-- `src/verify/demo.ts`: sample results for reviewing the layout. Open `/verify.html?demo=match`, or `no-match`, `no-hash`, `extra`, `unsure` or `no-record`.
 
 ## Placeholders to replace before launch
 - Home: the registry counts are as of Dec 18, 2026 and are hard-coded in `index.html`.
