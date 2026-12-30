@@ -14,38 +14,59 @@ let controller: AbortController | null = null;
 
 /* ---------- Input ---------- */
 
+// Files can be dropped anywhere on the page. Dragged text only counts in the box, where it gets an explanation.
+const accepts = (e: DragEvent) => e.dataTransfer?.types.includes("Files") || drop.contains(e.target as Node);
 let depth = 0; // dragenter/leave fire for children too
-drop.addEventListener("dragenter", (e) => {
+window.addEventListener("dragenter", (e) => {
   e.preventDefault();
   depth += 1;
-  drop.classList.add("is-over");
+  if (accepts(e)) drop.classList.add("is-over");
 });
-drop.addEventListener("dragover", (e) => {
-  e.preventDefault();
-  if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+window.addEventListener("dragover", (e) => {
+  e.preventDefault(); // otherwise the browser would open what is dropped
+  if (e.dataTransfer) e.dataTransfer.dropEffect = accepts(e) ? "copy" : "none";
 });
-drop.addEventListener("dragleave", () => {
+window.addEventListener("dragleave", () => {
   depth = Math.max(0, depth - 1);
   if (depth === 0) drop.classList.remove("is-over");
 });
-drop.addEventListener("drop", async (e) => {
-  e.preventDefault();
+window.addEventListener("drop", (e) => {
   depth = 0;
   drop.classList.remove("is-over");
-  if (e.dataTransfer) select(await fromDataTransfer(e.dataTransfer));
+  e.preventDefault();
+  if (e.dataTransfer && accepts(e)) void open(fromDataTransfer(e.dataTransfer));
 });
 
-// A file dropped outside the zone would otherwise make the browser open it.
-window.addEventListener("dragover", (e) => e.preventDefault());
-window.addEventListener("drop", (e) => e.preventDefault());
-
 for (const input of [pickFolder, pickFiles]) {
-  input.addEventListener("change", async () => {
-    // Resetting the input empties its list, so read the files first.
-    const selection = input.files && input.files.length > 0 ? await fromFileList(input.files) : null;
+  input.addEventListener("change", () => {
+    void open(fromFileList(input.files));
     input.value = "";
-    if (selection) select(selection);
   });
+}
+
+let opened = 0;
+
+/** Shows at once that something arrived, and says so if it can't be used. */
+async function open(reading: Promise<Selection>): Promise<void> {
+  clear();
+  const turn = ++opened;
+  showMessage("Reading your files…");
+  try {
+    const selection = await reading;
+    if (turn !== opened) return;
+    if (selection.root === null && allFiles(selection).length === 0 && !selection.models) {
+      showMessage("Your browser didn't give us a file. Drag it from Finder or your file manager, or use Choose files.");
+    } else {
+      select(selection);
+    }
+  } catch (err) {
+    if (turn === opened) showMessage(`Your browser couldn't read this: ${err instanceof Error ? err.message : String(err)} Try Choose files or Choose folder.`);
+  }
+}
+
+function showMessage(message: string): void {
+  panel.innerHTML = `<div class="panel-body"><p>${esc(message)}</p></div>`;
+  reveal();
 }
 
 /* ---------- States ---------- */
@@ -57,6 +78,7 @@ function select(selection: Selection): void {
 }
 
 function clear(): void {
+  opened += 1;
   controller?.abort();
   current = null;
   panel.hidden = true;
@@ -362,10 +384,11 @@ panel.addEventListener("click", (e) => {
   if (action === "check") void runCheck();
 });
 
-/** Bring the panel into view when it opens below the fold. */
+/** Bring the panel into view when it opens outside the window. */
 function reveal(): void {
   panel.hidden = false;
-  if (panel.getBoundingClientRect().bottom > innerHeight) panel.scrollIntoView({ block: "start" });
+  const { top, bottom } = panel.getBoundingClientRect();
+  if (top < 0 || bottom > innerHeight) panel.scrollIntoView({ block: "start" });
 }
 
 for (const b of document.querySelectorAll<HTMLButtonElement>("[role=tab]")) {

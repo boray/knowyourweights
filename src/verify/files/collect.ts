@@ -73,8 +73,8 @@ async function toSelection(root: string | null, files: PickedFile[], skipped: Se
 }
 
 /** From <input type="file"> with or without the webkitdirectory attribute. */
-export async function fromFileList(list: FileList): Promise<Selection> {
-  const files = Array.from(list);
+export async function fromFileList(list: FileList | null): Promise<Selection> {
+  const files = Array.from(list ?? []);
   const relative = files.map((f) => f.webkitRelativePath || f.name);
   const first = relative[0]?.split("/");
   const root = first && first.length > 1 ? first[0] : null;
@@ -93,21 +93,21 @@ export async function fromFileList(list: FileList): Promise<Selection> {
 
 /** From a drag and drop. Folders are walked recursively. */
 export async function fromDataTransfer(dt: DataTransfer): Promise<Selection> {
-  // Entries must be taken synchronously: the item list is emptied after the first await.
-  const entries = Array.from(dt.items)
-    .filter((item) => item.kind === "file")
-    .map((item) => item.webkitGetAsEntry())
-    .filter((e): e is FileSystemEntry => e !== null);
+  // Everything must be taken synchronously: the item list is emptied after the first await.
+  const items = Array.from(dt.items).filter((item) => item.kind === "file");
+  const dropped = items.map((item) => ({ entry: item.webkitGetAsEntry(), file: item.getAsFile() }));
+  const folders = dropped.flatMap(({ entry }) => (entry?.isDirectory ? [entry] : []));
+  // A single file needs no entry, which some browsers can't give or read.
+  const files = dropped.flatMap(({ entry, file }) => (file && !entry?.isDirectory ? [file] : []));
 
-  if (entries.length === 0) return fromFileList(dt.files);
-
-  const single = entries.length === 1 && entries[0].isDirectory ? entries[0] : null;
+  const single = dropped.length === 1 ? folders[0] : undefined;
   const root = single ? single.name : null;
   const prefix = single ? `${single.fullPath}/` : "/";
 
   const picked: PickedFile[] = [];
   const skipped = new Set<string>();
-  for (const entry of entries) await walk(entry, picked, skipped, prefix);
+  for (const file of files) picked.push({ path: file.name, size: file.size, file });
+  for (const folder of folders) await walk(folder, picked, skipped, prefix);
   return toSelection(root, picked, skipped);
 }
 
