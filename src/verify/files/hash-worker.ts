@@ -1,18 +1,12 @@
-/** Hashes one file off the main thread, a slice at a time. Posts bytes read, then the SHA-256. */
-import { Sha256 } from "./sha256";
-
-const CHUNK = 8 * 1024 * 1024;
+/** Hashes one file at a time off the main thread. Posts bytes read, then the SHA-256. */
+import { sha256 } from "./sha256/sha256";
 
 self.onmessage = async ({ data: file }: MessageEvent<File>) => {
   try {
-    const hash = new Sha256();
-    for (let start = 0; start < file.size; start += CHUNK) {
-      const bytes = new Uint8Array(await file.slice(start, start + CHUNK).arrayBuffer());
-      hash.update(bytes);
-      self.postMessage({ read: bytes.length });
-    }
-    self.postMessage({ sha256: hash.hex() });
-  } catch {
-    self.postMessage({ error: `Couldn't read ${file.name}.` });
+    self.postMessage({ sha256: await sha256(file, (read) => self.postMessage({ read })) });
+  } catch (error) {
+    // Reading fails with a DOMException, everything else means that WebAssembly doesn't run here.
+    const unreadable = error instanceof DOMException;
+    self.postMessage({ error: unreadable ? `Couldn't read ${file.name}.` : "This browser can't hash the files. Try a current version of Chrome, Safari or Firefox." });
   }
 };

@@ -17,7 +17,7 @@ npm run build    # type-checks, then writes dist/
 
 ## Verify
 - `src/verify/check.ts`: runs a check from start to finish, using the two folders below.
-- `src/verify/files/`: drop and file-picker handling, models in Ollama and Hugging Face folders, and hashing in a worker.
+- `src/verify/files/`: drop and file-picker handling, models in Ollama and Hugging Face folders, and hashing in WebAssembly (`sha256/`), with a worker per processor core. The site's security policy has to allow `'wasm-unsafe-eval'` in `script-src`.
 - `src/verify/huggingface/`: the match with Hugging Face's hashes. `api.ts` sends the SHA-256 of every file to `POST https://api.knowyourweights.com/v1/verify` and gets back the release that has them all, or the closest one. No names or contents are sent. `match.ts` compares the files with that release. For local development, run `website-backend` on port 8081.
 - `src/verify/result.ts`: the result types.
 
