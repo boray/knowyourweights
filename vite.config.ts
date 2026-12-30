@@ -3,7 +3,7 @@ import { defineConfig, type Plugin } from "vite";
 
 // Render keeps serving files from earlier deploys, so hidden pages have to be overwritten, not just left out.
 // To bring a page back, remove it from this list, then uncomment its entry below and its links in the HTML files.
-const HIDDEN_PAGES = ["verify.html", "models.html", "tools.html"];
+const HIDDEN_PAGES = ["models.html", "tools.html"];
 
 const hidePages: Plugin = {
   name: "hide-pages",
@@ -28,12 +28,14 @@ const hidePages: Plugin = {
 export default defineConfig({
   base: "./",
   plugins: [hidePages],
+  // Local development uses a backend on this computer (see website-backend/README.md).
+  server: { proxy: { "/v1": "http://127.0.0.1:8081" } },
   build: {
     rollupOptions: {
       input: {
         home: resolve(import.meta.dirname, "index.html"),
+        verify: resolve(import.meta.dirname, "verify.html"),
         // Hidden for now: these pages are not built, and hidePages blanks the old copies. Their links in index.html are commented out too.
-        // verify: resolve(import.meta.dirname, "verify.html"),
         // models: resolve(import.meta.dirname, "models.html"),
         // tools: resolve(import.meta.dirname, "tools.html"),
       },

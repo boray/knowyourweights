@@ -1,8 +1,8 @@
-import type { CheckResult, Verdict } from "./check";
+import type { CheckResult, Verdict } from "./result";
 
 /**
- * Sample results for reviewing the result layout while the check is not
- * implemented. Open the page with ?demo=signed, ?demo=match or ?demo=no-match.
+ * Sample results for reviewing the result layout without a model
+ * at hand. Open the page with ?demo= and one of the verdicts in result.ts.
  * Hashes are SHA-256 of placeholder strings, not real release hashes.
  */
 
@@ -12,31 +12,12 @@ async function sha256(text: string): Promise<string> {
 }
 
 export function demoVerdict(params: URLSearchParams): Verdict | null {
-  const value = params.get("demo");
-  return value === "signed" || value === "match" || value === "no-match" ? value : null;
+  const verdicts: Verdict[] = ["match", "no-match", "no-hash", "extra", "unsure", "no-record"];
+  return verdicts.find((v) => v === params.get("demo")) ?? null;
 }
 
 export async function demoResult(verdict: Verdict): Promise<CheckResult> {
   const h = (s: string) => sha256(`kyw-demo:${s}`);
-
-  if (verdict === "signed") {
-    const actual = await h("granite/model");
-    return {
-      verdict,
-      release: {
-        repo: "ibm-granite/granite-4.0-1b",
-        commit: (await h("granite/commit")).slice(0, 40),
-        fingerprint: await h("granite/manifest"),
-        missing: [],
-      },
-      signature: {
-        identity: "Granite-verify@ibm.com",
-        issuer: "https://sigstore.verify.ibm.com/oauth2",
-        logIndex: 412_903_118,
-      },
-      files: [{ path: "model.safetensors", size: 3_281_040_512, actual, expected: actual }],
-    };
-  }
 
   if (verdict === "match") {
     const shards = await Promise.all(
@@ -55,12 +36,18 @@ export async function demoResult(verdict: Verdict): Promise<CheckResult> {
       release: {
         repo: "Qwen/Qwen4-35B-A3B",
         commit: (await h("qwen/commit")).slice(0, 40),
-        fingerprint: await h("qwen/manifest"),
         missing: [],
+        absent: [],
+        unchecked: [],
       },
-      signature: null,
       files: shards,
+      scanning: false,
     };
+  }
+
+  if (verdict === "no-record") {
+    const file = { path: "model.gguf", size: 4_993_250_304, actual: await h("private/model"), expected: null };
+    return { verdict, release: null, files: [file], scanning: true };
   }
 
   const good = await h("gemma/1");
@@ -69,18 +56,20 @@ export async function demoResult(verdict: Verdict): Promise<CheckResult> {
     release: {
       repo: "google/gemma-4-31B-it",
       commit: (await h("gemma/commit")).slice(0, 40),
-      fingerprint: await h("gemma/manifest"),
       missing: [],
+      absent: [],
+      unchecked: [],
     },
-    signature: null,
     files: [
       { path: "model-00001-of-00002.safetensors", size: 4_993_250_304, actual: good, expected: good },
       {
-        path: "model-00002-of-00002.safetensors",
+        path: verdict === "extra" ? "modeling_gemma4.py" : "model-00002-of-00002.safetensors",
         size: 4_993_250_304,
         actual: await h("gemma/2-local"),
-        expected: await h("gemma/2"),
+        expected: verdict === "no-hash" || verdict === "extra" ? null : await h("gemma/2"),
+        noHash: verdict === "no-hash",
       },
     ],
+    scanning: false,
   };
 }

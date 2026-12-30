@@ -514,6 +514,36 @@ td .sub {
   font-size: 0.875rem;
   color: var(--muted);
 }
+.panel-foot progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 0.75rem;
+  border: 0;
+  background: var(--line);
+}
+.panel-foot progress::-webkit-progress-bar {
+  background: transparent;
+}
+.panel-foot progress::-webkit-progress-value {
+  background: var(--fg);
+}
+.panel-foot progress::-moz-progress-bar {
+  background: var(--fg);
+}
+.panel-foot progress:indeterminate {
+  background: linear-gradient(var(--fg) 0 0) 0 / 25% 100% no-repeat var(--line);
+  animation: looking-up 1.2s ease-in-out infinite alternate;
+}
+.panel-foot progress:indeterminate::-moz-progress-bar {
+  background: transparent;
+}
+@keyframes looking-up {
+  to {
+    background-position-x: 100%;
+  }
+}
 
 .files {
   list-style: none;
@@ -538,9 +568,6 @@ td .sub {
   color: var(--muted);
   text-align: right;
   white-space: nowrap;
-}
-.files li.skipped .path {
-  color: var(--muted);
 }
 .files .hashes {
   grid-column: 1 / -1;

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Verify · knowyourweights</title>
-    <meta name="description" content="Check that the model on your computer is the one that was published. Checked on your device, never uploaded." />
+    <meta name="description" content="Check that the model on your computer is the one that was published. Your files never leave your device." />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0B0B0C" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -40,7 +40,7 @@
         <nav class="site-nav" aria-label="Main">
           <a href="./verify.html" aria-current="page">Verify</a>
           <!-- Models page hidden: <a href="./models.html">Models</a> -->
-          <a href="./tools.html">Tools</a>
+          <!-- Tools page hidden: <a href="./tools.html">Tools</a> -->
         </nav>
       </div>
     </header>
@@ -51,7 +51,7 @@
           <p class="eyebrow">Verify</p>
           <h1>Is your model the one that was published?</h1>
           <p class="lede">
-            Find out by comparing your copy with the publisher's signature, or with the files on Hugging Face.
+            Find out by comparing your copy with the files on Hugging Face.
           </p>
           <div class="where" id="where">
             <p class="where-q">Where is your model?</p>
@@ -59,13 +59,13 @@
               <button type="button" role="tab" id="t0" aria-controls="p0" aria-selected="true">LM Studio</button>
               <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="false">Ollama</button>
               <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false">Hugging Face</button>
-              <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false">Server</button>
+              <!-- Hidden until kyw is released: <button type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false">Server</button> -->
             </div>
             <div role="tabpanel" id="p0" aria-labelledby="t0"><p><strong>Mac:</strong> in Finder, choose Go, then Go to Folder, and paste <code>~/.lmstudio/models</code>.<br><strong>Windows:</strong> press Windows+R and enter <code>%USERPROFILE%\.lmstudio\models</code>.<br><strong>Linux:</strong> <code>~/.lmstudio/models</code></p><p>Each uploader has a folder. Open it and drag the folder with the model's name into the box.</p></div>
             <div role="tabpanel" id="p1" aria-labelledby="t1" hidden><p><strong>Mac:</strong> in Finder, choose Go, then Go to Folder, and paste <code>~/.ollama</code>.<br><strong>Windows:</strong> press Windows+R and enter <code>%USERPROFILE%\.ollama</code>.<br><strong>Linux:</strong> <code>/usr/share/ollama/.ollama</code></p><p>Drag the <code>models</code> folder into the box. We list the models in it by name.</p></div>
-            <div role="tabpanel" id="p2" aria-labelledby="t2" hidden><p>Models downloaded with Hugging Face tools are in <code>~/.cache/huggingface/hub</code>, one folder per model.</p><p>Downloaded from the website? Look in your Downloads folder.</p></div>
-            <div role="tabpanel" id="p3" aria-labelledby="t3" hidden><p>Run the check on the server with the <a href="./tools.html">kyw command-line tool</a>. It takes a folder or a single file.</p><pre><code><span class="prompt">$ </span>cargo install kyw
-<span class="prompt">$ </span>kyw verify ./my-model</code></pre></div>
+            <div role="tabpanel" id="p2" aria-labelledby="t2" hidden><p>Models downloaded with Hugging Face tools are in <code>~/.cache/huggingface/hub</code>. Choose the whole <code>hub</code> folder, because newer tools keep large files outside the model's folder. We list the models in it by name.</p><p>Downloaded from the website? Look in your Downloads folder.</p></div>
+            <!-- Hidden until kyw is released: <div role="tabpanel" id="p3" aria-labelledby="t3" hidden><p>Run the check on the server with the <a href="./tools.html">kyw command-line tool</a>. It takes a folder or a single file.</p><pre><code><span class="prompt">$ </span>cargo install kyw
+<span class="prompt">$ </span>kyw verify ./my-model</code></pre></div> -->
           </div>
         </div>
 
@@ -77,7 +77,7 @@
           <div id="drop" class="drop">
             <div>
               <p class="drop-title">Drop your model here</p>
-              <p class="drop-hint">A model folder, or a single .gguf, .safetensors or .onnx file.</p>
+              <p class="drop-hint">A model folder, or its weight files (.safetensors, .gguf, .onnx, .bin, .pt or .pth).</p>
               <div class="drop-actions">
                 <label class="btn">
                   Choose folder
@@ -85,12 +85,12 @@
                 </label>
                 <label class="btn">
                   Choose files
-                  <input id="pick-files" class="visually-hidden" type="file" multiple accept=".safetensors,.gguf,.onnx" />
+                  <input id="pick-files" class="visually-hidden" type="file" multiple accept=".safetensors,.gguf,.onnx,.bin,.pt,.pth" />
                 </label>
               </div>
             </div>
           </div>
-          <p id="privacy" class="privacy">The check runs on your device. Your model is never uploaded.</p>
+          <p id="privacy" class="privacy">Your files stay on your device. Only their fingerprints are sent to us.</p>
         </section>
       </div>
 
@@ -101,17 +101,10 @@
           <h2>What the results mean</h2>
           <dl class="defs">
             <div>
-              <dt><span class="status signed">Signed by the publisher</span></dt>
-              <dd>
-                <p>The publisher signed this release, and your files are the ones they signed.</p>
-              </dd>
-            </div>
-            <div>
               <dt><span class="status tracked">Matches Hugging Face</span></dt>
               <dd>
                 <p>
-                  Your files are the same as the ones uploaded to Hugging Face. The uploader hasn't signed them. This is
-                  the most common result.
+                  Your files are the same as the ones uploaded to Hugging Face.
                 </p>
               </dd>
             </div>
@@ -119,8 +112,42 @@
               <dt><span class="status mismatch">Doesn't match</span></dt>
               <dd>
                 <p>
-                  At least one file is different from the release. This usually means an incomplete download or a
-                  different version.
+                  At least one file is different from the release. This usually means an incomplete
+                  download or a different version.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt><span class="status neutral">No record</span></dt>
+              <dd>
+                <p>
+                  We don't know this model. It may be private, from outside Hugging Face, or changed, so don't
+                  take this as a confirmation.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt><span class="status neutral">Published hash not found</span></dt>
+              <dd>
+                <p>
+                  We found the release, but not a published hash for every file. The files we could compare are the
+                  same.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt><span class="status neutral">Extra files</span></dt>
+              <dd>
+                <p>
+                  The files we could compare are the same, but your folder also has files that aren't part of the release.
+                </p>
+              </dd>
+            </div>
+            <div>
+              <dt><span class="status neutral">Not conclusive</span></dt>
+              <dd>
+                <p>
+                  Your files are in more repositories than we could compare, so another one may have exactly your files.
                 </p>
               </dd>
             </div>
@@ -130,57 +157,36 @@
           <h2>Good to know</h2>
           <ul>
             <li>A match means your files are identical to the published ones. It doesn't assess whether the model is safe.</li>
-            <li>A quantized copy is compared with the copy its uploader published, not with the original model. <!-- <a href="./models.html"> -->Our models<!-- </a> --> come with proof of how they were quantized.</li>
             <li>
-              Only the model's weight files are checked. Separate settings files, such as the tokenizer, configuration and
-              chat template, are not, and they can change how a model behaves.
+              Anyone can upload to Hugging Face. A match shows which repository has your files, so check that it is the one
+              you meant to download.
+            </li>
+            <li>A quantized copy is compared with the copy its uploader published, not with the original model.<!-- Hidden until our models are published: <a href="./models.html">Our models</a> come with proof of how they were quantized. --></li>
+            <li>
+              We check every file, including the tokenizer, configuration and chat template, because
+              they can change how a model behaves too.
             </li>
           </ul>
         </section>
         <section>
           <h2>Technical details</h2>
           <details class="more">
-            <summary>How signatures, records and fingerprints work</summary>
+            <summary>How records work</summary>
           <dl class="defs">
             <div>
-              <dt>Signatures</dt>
-              <dd>
-                <p>
-                  Signed releases use <a href="https://github.com/sigstore/model-transparency">OpenSSF Model Signing</a>. The
-                  signature covers a list of files with their SHA-256 hashes. We check that the certificate chains to
-                  Sigstore's Fulcio authority, that the identity and issuer are the publisher's, and that the signature is
-                  in the Rekor transparency log.
-                </p>
-              </dd>
-            </div>
-            <div>
               <dt>Hugging Face records</dt>
-              <dd><p>SHA-256 hashes reported by Hugging Face for one pinned commit. They rely on Hugging Face and the uploading account.</p></dd>
+              <dd><p>SHA-256 hashes of the files in one commit of a repository, taken from its history on Hugging Face. They rely on Hugging Face and the uploading account.</p></dd>
             </div>
             <div>
               <dt>Files covered</dt>
               <dd>
                 <p>
-                  Full releases: every top-level <code>.safetensors</code> file. Quantized releases: every
-                  <code>.gguf</code>, <code>.safetensors</code> and <code>.onnx</code> file, at any depth.
-                </p>
-              </dd>
-            </div>
-            <div>
-              <dt>Release fingerprint</dt>
-              <dd>
-                <p>
-                  The SHA-256 of the release's <code>manifest.json</code> (schema <code>tracked-v1</code>), which lists the
-                  repository, the commit, and each file's path, size and hash.
-                </p>
-              </dd>
-            </div>
-            <div>
-              <dt>Without this site</dt>
-              <dd>
-                <p>
-                  Every release has a <code>SHA256SUMS</code> file. Run <code>sha256sum -c SHA256SUMS</code>, or use the
-                  <a href="./tools.html">kyw command-line tool</a>.
+                  Every file you choose. Hidden files that aren't in the release, such as <code>.DS_Store</code>, are only
+                  listed, and the <code>.git</code>, <code>.cache</code> and <code>.huggingface</code> folders are
+                  skipped and listed.
+                  Ollama's own template and settings aren't on Hugging Face, so we don't check them.
+                  We find the release by its weight files, because many models share a tokenizer or configuration: <code>.safetensors</code>, <code>.gguf</code>,
+                  <code>.onnx</code>, <code>.bin</code>, <code>.pt</code> and <code>.pth</code>.
                 </p>
               </dd>
             </div>

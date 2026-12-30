@@ -1,7 +1,8 @@
 import "../styles.css";
 import { $, esc, formatBytes, plural } from "../util";
-import { fromDataTransfer, fromFileList, type PickedFile, type Selection } from "../verify/collect";
-import { check, NotImplementedError, type CheckResult, type FileCheck } from "../verify/check";
+import { fromDataTransfer, fromFileList, type PickedFile, type Selection } from "../verify/files/collect";
+import { check } from "../verify/check";
+import type { CheckResult, FileCheck } from "../verify/result";
 import { demoResult, demoVerdict } from "../verify/demo";
 
 const drop = $("#drop");
@@ -70,27 +71,34 @@ async function runCheck(): Promise<void> {
   const { signal } = controller;
 
   setChecking(true);
+  setFoot("Checking on this device… 0%", 0);
   try {
-    const result = await check(current.weights, signal);
+    const result = await check(current, signal, (done) => {
+      if (signal.aborted) return;
+      setFoot(done === null ? "Looking up your files… This can take up to 30 seconds." : `Checking on this device… ${Math.floor(done * 100)}%`, done);
+    });
     if (!signal.aborted) renderResult(result, false);
   } catch (err) {
     if (signal.aborted) return;
     setChecking(false);
-    const message =
-      err instanceof NotImplementedError
-        ? "Checking isn't available yet. This preview only lists the files a check would hash."
-        : `The check failed: ${err instanceof Error ? err.message : String(err)}`;
-    setFoot(message);
+    setFoot(`The check failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
 /* ---------- Rendering ---------- */
 
+/** Files shown before "N more", so that the progress stays in view. */
+const LISTED = 10;
+
+function allFiles({ weights, other }: Selection): PickedFile[] {
+  return [...weights, ...other].sort((a, b) => a.path.localeCompare(b.path, "en", { numeric: true }));
+}
+
 function title(selection: Selection): string {
-  const name = selection.root ?? (selection.weights.length + selection.other.length === 1 ? null : "Selected files");
-  const total = selection.weights.reduce((sum, f) => sum + f.size, 0);
-  const count = plural(selection.weights.length, "weight file");
-  return `${name ? `${esc(name)} <span class="muted">· </span>` : ""}<span class="muted">${count} · ${formatBytes(total)}</span>`;
+  const files = allFiles(selection);
+  const name = selection.root ?? (files.length === 1 ? null : "Selected files");
+  const total = files.reduce((sum, f) => sum + f.size, 0);
+  return `${name ? `${esc(name)} <span class="muted">· </span>` : ""}<span class="muted">${plural(files.length, "file")} · ${formatBytes(total)}</span>`;
 }
 
 function renderModels(models: Selection[]): void {
@@ -118,8 +126,8 @@ function modelRow(model: Selection, index: number): string {
 
 function renderSelection(selection: Selection): void {
   if (selection.models) return renderModels(selection.models);
-  const { weights, other } = selection;
-  const empty = weights.length === 0;
+  const files = allFiles(selection);
+  const empty = selection.weights.length === 0;
 
   panel.innerHTML = `
     <div class="panel-head">
@@ -132,16 +140,16 @@ function renderSelection(selection: Selection): void {
     <div class="panel-body">
       ${
         empty
-          ? `<p>We couldn't find a model in this folder. <a href="#where">See where your app keeps its models</a>.</p>`
-          : `<ul class="files">${weights.map((f) => fileRow(f)).join("")}</ul>`
+          ? `<p>We couldn't find a model in this folder. <a href="#where">See where your app keeps its models</a>. If it is one model from Hugging Face's cache, choose the whole <code>hub</code> folder, because newer tools keep large files outside the model's folder.</p>`
+          : `<ul class="files">${files.slice(0, LISTED).map(fileRow).join("")}</ul>`
       }
     </div>
     ${
-      other.length > 0
-        ? `<div class="panel-foot" data-role="other">
+      !empty && files.length > LISTED
+        ? `<div class="panel-foot">
             <details>
-              <summary>${plural(other.length, "other file")} that won't be checked</summary>
-              <ul class="files">${other.map((f) => fileRow(f, true)).join("")}</ul>
+              <summary>${files.length - LISTED} more</summary>
+              <ul class="files">${files.slice(LISTED).map(fileRow).join("")}</ul>
             </details>
           </div>`
         : ""
@@ -151,8 +159,8 @@ function renderSelection(selection: Selection): void {
   reveal();
 }
 
-function fileRow(file: PickedFile, skipped = false): string {
-  return `<li class="${skipped ? "skipped" : ""}">
+function fileRow(file: PickedFile): string {
+  return `<li>
     <span class="path">${esc(file.path)}</span>
     <span class="meta">${formatBytes(file.size)}</span>
   </li>`;
@@ -164,87 +172,132 @@ function setChecking(on: boolean): void {
     button.disabled = on;
     button.textContent = on ? "Checking…" : "Check";
   }
-  setFoot(on ? "Hashing files on this device…" : null);
 }
 
-function setFoot(message: string | null): void {
+/** With a loading bar if progress is given: a fraction, or null while we can't tell how long it takes. */
+function setFoot(message: string, progress?: number | null): void {
   const foot = panel.querySelector<HTMLElement>('[data-role="status"]');
   if (!foot) return;
-  foot.hidden = message === null;
-  foot.textContent = message ?? "";
+  foot.textContent = message;
+  if (progress === undefined) return;
+  const bar = document.createElement("progress");
+  bar.setAttribute("aria-label", message);
+  if (progress !== null) bar.value = progress;
+  foot.append(bar);
 }
 
 const LABEL = {
-  signed: { label: "Signed by the publisher", cls: "signed" },
   match: { label: "Matches Hugging Face", cls: "tracked" },
   "no-match": { label: "Doesn't match", cls: "mismatch" },
+  "no-hash": { label: "Published hash not found", cls: "neutral" },
+  extra: { label: "Extra files", cls: "neutral" },
+  unsure: { label: "Not conclusive", cls: "neutral" },
+  "no-record": { label: "No record", cls: "neutral" },
 } as const;
+
+const SCANNING = "We're still building our index, so your version may not be in it yet.";
 
 /** What the result shows, what it doesn't, and what to do, in that order. */
 function explain(result: CheckResult): { sentence: string; limit: string; next: string } {
   const repo = esc(result.release?.repo ?? "");
   const owner = repo.split("/")[0];
-  const differing = result.files.filter((f) => f.actual !== f.expected);
   if (!result.release) {
     return {
-      sentence: "We couldn't find a published release with these files.",
-      limit: "Why. Your copy may be a version we haven't recorded yet.",
-      next: "Check that you picked the right folder. If you did, look for the model's page on Hugging Face and compare the files there.",
+      sentence: "We have no record of this model, so we can't confirm where its files came from.",
+      limit: `Why. They may be private, from outside Hugging Face, or changed.${result.scanning ? ` ${SCANNING}` : ""}`,
+      next: "Don't treat this copy as genuine yet. Look for the model's page on Hugging Face and compare the SHA-256 hashes there.",
     };
   }
-  if (result.verdict === "signed") {
-    return {
-      sentence: `${owner} signed this release, and your weight files are the ones they signed.`,
-      limit: "Whether the model is safe. A signature shows who published it, not how it behaves.",
-      next: "Nothing. Your copy is the one they published.",
-    };
-  }
+  const { commit, missing, unchecked } = result.release;
+  const names = (list: string[]) => list.slice(0, 5).map(esc).join(", ") + (list.length > 5 ? ` and ${list.length - 5} more` : "");
   if (result.verdict === "match") {
     const converted = /gguf|awq|gptq|mlx|exl2|int[48]|\dbit/i.test(repo);
+    const safe = unchecked.length > 0 ? "whether the files we couldn't check are original, or whether the model is safe" : "whether the model is safe";
+    const links = current?.linked ? " Nor whether your tools load exactly these files: this folder can use links, which browsers hide from us." : "";
+    const limit = converted ? `Whether ${owner}'s copy is faithful to the original model, ${unchecked.length > 0 ? "" : "or "}${safe}.` : `W${safe.slice(1)}.`;
     return {
-      sentence: `Your weight files are the same as the ones ${owner} uploaded to Hugging Face.`,
-      limit: `${converted ? `Whether ${owner}'s copy is faithful to the original model, or whether the model is safe.` : "Whether the model is safe."} The upload isn't signed, which is normal: most aren't.`,
-      next: `Nothing: your download is intact. To find out who ${owner} is, <a href="https://huggingface.co/${owner}">see their Hugging Face page</a>.`,
+      sentence: `The ${plural(result.files.length, "file")} we compared ${result.files.length === 1 ? "is" : "are"} the same as in ${repo} on Hugging Face.`,
+      limit: limit + links,
+      next:
+        missing.length > 0
+          ? `Your copy is missing ${plural(missing.length, "file")}. Download the model again, or add the rest and repeat the check.`
+          : `Check that ${repo} is the model you meant to download. To find out who ${owner} is, <a href="https://huggingface.co/${owner}">see their Hugging Face page</a>.`,
     };
   }
-  const redownload = current?.ollama
-    ? `Run <code>ollama rm ${esc(current.ollama)}</code> and then <code>ollama pull ${esc(current.ollama)}</code>.`
-    : "Delete the model in the app you use and download it again.";
-  return {
-    sentence: `${differing.length} of ${result.files.length} files ${differing.length === 1 ? "is" : "are"} different from ${repo} on Hugging Face.`,
-    limit: "Why. The usual causes are an incomplete download or a different version.",
-    next: `${redownload} Then repeat the check. If it still doesn't match, use a different copy. To replace only the file that differs, get ${differing.map((f) => `<a href="https://huggingface.co/${repo}/blob/${esc(result.release?.commit ?? "main")}/${esc(f.path)}">${esc(f.path)}</a>`).join(", ")} from Hugging Face.`,
-  };
+  if (result.verdict === "unsure") {
+    return {
+      sentence: `Your files are in more repositories than we could compare. The closest one we read is ${repo}, but not every file is the same.`,
+      limit: "Whether another repository has exactly your files.",
+      next: "Open the model's page on Hugging Face where you downloaded it, and compare the SHA-256 hashes below.",
+    };
+  }
+  const paths = (files: FileCheck[]) => names(files.map((f) => f.path));
+  const same = result.files.filter((f) => f.actual === f.expected);
+  const differing = result.files.filter((f) => f.expected !== null && f.actual !== f.expected);
+  const noHash = result.files.filter((f) => f.noHash);
+  const extra = result.files.filter((f) => f.expected === null && !f.noHash);
+  const source = `${repo} on Hugging Face`;
+  const sentences: string[] = [];
+  const steps: string[] = [];
+  if (differing.length > 0) {
+    sentences.push(`${differing.length} of ${plural(result.files.length, "file")} ${differing.length === 1 ? "is" : "are"} different from ${source}: ${paths(differing)}.`);
+    const redownload = current?.ollama
+      ? `Run <code>ollama rm ${esc(current.ollama)}</code> and then <code>ollama pull ${esc(current.ollama)}</code>.`
+      : "Delete the model in the app you use and download it again.";
+    const links = differing.map((f) => `<a href="https://huggingface.co/${repo}/blob/${esc(commit)}/${esc(f.releasePath ?? f.path)}">${esc(f.path)}</a>`);
+    steps.push(`${redownload} Then repeat the check. If it still doesn't match, use a different copy. To replace only what differs, get ${links.join(", ")} from Hugging Face.`);
+  } else {
+    sentences.push(`${plural(same.length, "file")} ${same.length === 1 ? "is" : "are"} the same as in ${source}.`);
+  }
+  if (noHash.length > 0) {
+    const it = noHash.length === 1 ? "it" : "them";
+    sentences.push(`We couldn't find a published hash for ${paths(noHash)}, so we can't confirm ${it}.`);
+    steps.push(`Look for ${it} on <a href="https://huggingface.co/${repo}/tree/${esc(commit)}">the model's page on Hugging Face</a>, and compare the SHA-256 there with yours below.`);
+  }
+  if (extra.length > 0) {
+    sentences.push(`${plural(extra.length, "file")} ${extra.length === 1 ? "isn't" : "aren't"} part of this release: ${paths(extra)}.`);
+    steps.push(`If you didn't add ${extra.length === 1 ? "this file" : "these files"} yourself, find out where ${extra.length === 1 ? "it" : "they"} came from before you use this copy.`);
+  }
+  if (extra.some((f) => f.unnamed)) steps.push("The Hugging Face cache also keeps files of older versions, which count as extra. Without them, download the model into an empty folder and check that.");
+  const limit =
+    differing.length > 0
+      ? "Why. The usual causes are an incomplete download or a different version."
+      : noHash.length > 0
+        ? `Whether ${noHash.length === 1 ? "that file is" : "those files are"} genuine.`
+        : `Where the extra ${extra.length === 1 ? "file" : "files"} came from, or whether ${extra.length === 1 ? "it is" : "they are"} safe.`;
+  return { sentence: sentences.join(" "), limit: `${limit}${result.scanning ? ` ${SCANNING}` : ""}`, next: steps.join(" ") };
 }
 
 function renderResult(result: CheckResult, demo: boolean): void {
   const { label, cls } = LABEL[result.verdict];
   const matched = result.files.filter((f) => f.expected !== null && f.actual === f.expected).length;
-  const { release, signature } = result;
+  const { release } = result;
   const text = explain(result);
+  if (current?.ollamaFiles?.length) {
+    text.sentence += " We didn't check the template and settings that Ollama added.";
+    text.next += ` To read Ollama's template and settings, run <code>ollama show --modelfile ${esc(current.ollama ?? "")}</code>.`;
+  }
 
   const facts: [string, string][] = [];
   if (release) {
     facts.push(["Release", `<a href="https://huggingface.co/${esc(release.repo)}/tree/${esc(release.commit)}">${esc(release.repo)}</a>`]);
     facts.push(["Commit", esc(release.commit)]);
-    facts.push(["Fingerprint", esc(release.fingerprint)]);
   }
-  if (signature) {
-    facts.push(["Signed by", esc(signature.identity)]);
-    facts.push(["Issuer", esc(signature.issuer)]);
-    facts.push(["Rekor entry", `<a href="https://search.sigstore.dev/?logIndex=${signature.logIndex}">${signature.logIndex}</a>`]);
-  }
-  facts.push(["Weight files", `${matched} of ${result.files.length} match`]);
-  const skipped = current?.other.map((f) => esc(f.path)) ?? [];
+  facts.push(["Files", `${matched} of ${result.files.length} match`]);
+  const skipped = (release?.unchecked ?? current?.ollamaFiles ?? []).map(esc);
   if (skipped.length > 0) {
     const names = skipped.slice(0, 3).join(", ") + (skipped.length > 3 ? ` and ${skipped.length - 3} more` : "");
-    facts.push(["Not checked", `${names} (we check weight files only)`]);
+    facts.push(["Not checked", `${names} ${current?.ollama ? "(added by Ollama)" : "(hidden)"}`]);
+  }
+  if (release && release.absent.length > 0) {
+    const { absent } = release;
+    facts.push(["Not in your copy", absent.slice(0, 5).map(esc).join(", ") + (absent.length > 5 ? ` and ${absent.length - 5} more` : "")]);
   }
   if (release && release.missing.length > 0) {
     facts.push(["Not provided", release.missing.map(esc).join("<br>")]);
   }
 
-  const SHOWN = ["Release", "Commit", "Signed by", "Issuer", "Rekor entry", "Not checked"];
+  const SHOWN = ["Release", "Commit", "Not checked", "Not in your copy"];
   const list = (rows: [string, string][]) =>
     `<dl class="result-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
   const details = `
@@ -252,7 +305,7 @@ function renderResult(result: CheckResult, demo: boolean): void {
       ${facts.filter(([k]) => !SHOWN.includes(k)).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}
     </dl>
     <div class="panel-body">
-      <ul class="files">${result.files.map((f) => resultRow(f, result.verdict === "signed" ? "signed" : "tracked")).join("")}</ul>
+      <ul class="files">${result.files.map((f) => resultRow(f, release !== null)).join("")}</ul>
     </div>`;
 
   panel.innerHTML = `
@@ -276,17 +329,18 @@ function renderResult(result: CheckResult, demo: boolean): void {
   reveal();
 }
 
-function resultRow(file: FileCheck, matchClass: "signed" | "tracked"): string {
+function resultRow(file: FileCheck, known: boolean): string {
   const ok = file.expected !== null && file.actual === file.expected;
-  const state = file.expected === null ? "Not in release" : ok ? "Match" : "Differs";
+  const state = !known ? "No record" : file.noHash ? "Hash not found" : file.expected === null ? "Not in release" : ok ? "Match" : "Differs";
+  const cls = ok ? "tracked" : file.expected === null ? "neutral" : "mismatch";
   return `<li>
     <span class="path">${esc(file.path)}</span>
-    <span class="meta"><span class="status ${ok ? matchClass : "mismatch"}">${state}</span></span>
+    <span class="meta"><span class="status ${cls}">${state}</span></span>
     <details ${ok ? "" : "open"}>
       <summary>${formatBytes(file.size)} · SHA-256</summary>
       <dl class="hashes">
-        <dt>Published</dt><dd>${file.expected ? esc(file.expected) : "none"}</dd>
-        <dt>Your copy</dt><dd class="${ok ? "" : "diff"}">${esc(file.actual)}</dd>
+        <dt>Published</dt><dd>${file.expected ? esc(file.expected) : file.noHash ? "not found" : "none"}</dd>
+        <dt>Your copy</dt><dd class="${cls === "mismatch" ? "diff" : ""}">${esc(file.actual)}</dd>
       </dl>
     </details>
   </li>`;
@@ -303,7 +357,7 @@ panel.addEventListener("click", (e) => {
   if (action === "check") void runCheck();
 });
 
-/* ---------- Demo results for review: ?demo=signed | match | no-match ---------- */
+/* ---------- Demo results for review: see demo.ts ---------- */
 
 const demo = demoVerdict(new URLSearchParams(location.search));
 if (demo) void demoResult(demo).then((r) => renderResult(r, true));
